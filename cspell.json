@@ -7,6 +7,8 @@
     "go.mod",
     "cspell.json",
     "go.sum",
+    "pb/*.pb.go",
+    "proto/ivms101/**",
     "testdata/**"
   ],
   "ignoreRandomStrings": true,
@@ -54,6 +56,8 @@
     "gofmt",
     "govulncheck",
     "honnef",
+    "protoc",
+    "protojson",
     "staticcheck",
     "stretchr",
     "testdata"
