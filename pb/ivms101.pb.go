@@ -59,9 +59,12 @@ type Person struct {
 	//
 	//	*Person_NaturalPerson
 	//	*Person_LegalPerson
-	Person        isPerson_Person `protobuf_oneof:"person"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Person isPerson_Person `protobuf_oneof:"person"`
+	// Definition: the account numbers of the person, as used by the VASP.
+	// Zero or more
+	AccountNumbers []string `protobuf:"bytes,3,rep,name=account_numbers,json=accountNumber,proto3" json:"account_numbers,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Person) Reset() {
@@ -115,6 +118,13 @@ func (x *Person) GetLegalPerson() *LegalPerson {
 		if x, ok := x.Person.(*Person_LegalPerson); ok {
 			return x.LegalPerson
 		}
+	}
+	return nil
+}
+
+func (x *Person) GetAccountNumbers() []string {
+	if x != nil {
+		return x.AccountNumbers
 	}
 	return nil
 }
@@ -859,6 +869,10 @@ type LegalPerson struct {
 	// "customerIdentification"
 	// Datatype: “Max50Text”
 	// Optional
+	// Deprecated: use customer_identification, which is the name given in the
+	// element table of section 5.2.9.1. Kept so that existing messages still decode.
+	//
+	// Deprecated: Marked as deprecated in ivms101/ivms101.proto.
 	CustomerNumber string `protobuf:"bytes,3,opt,name=customer_number,json=customerNumber,proto3" json:"customer_number,omitempty"`
 	// Definition: A distinct identifier used by governments of countries to uniquely
 	// identify a natural or legal person.
@@ -870,8 +884,12 @@ type LegalPerson struct {
 	// Datatype: “CountryCode”
 	// Optional
 	CountryOfRegistration string `protobuf:"bytes,5,opt,name=country_of_registration,json=countryOfRegistration,proto3" json:"country_of_registration,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// Definition: The unique identification number applied by the VASP to customer.
+	// Datatype: “Max50Text”
+	// Optional
+	CustomerIdentification string `protobuf:"bytes,6,opt,name=customer_identification,json=customerIdentification,proto3" json:"customer_identification,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *LegalPerson) Reset() {
@@ -918,6 +936,7 @@ func (x *LegalPerson) GetGeographicAddresses() []*Address {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in ivms101/ivms101.proto.
 func (x *LegalPerson) GetCustomerNumber() string {
 	if x != nil {
 		return x.CustomerNumber
@@ -935,6 +954,13 @@ func (x *LegalPerson) GetNationalIdentification() *NationalIdentification {
 func (x *LegalPerson) GetCountryOfRegistration() string {
 	if x != nil {
 		return x.CountryOfRegistration
+	}
+	return ""
+}
+
+func (x *LegalPerson) GetCustomerIdentification() string {
+	if x != nil {
+		return x.CustomerIdentification
 	}
 	return ""
 }
@@ -1128,10 +1154,11 @@ var File_ivms101_ivms101_proto protoreflect.FileDescriptor
 
 const file_ivms101_ivms101_proto_rawDesc = "" +
 	"\n" +
-	"\x15ivms101/ivms101.proto\x12\aivms101\x1a\x12ivms101/enum.proto\"\x8e\x01\n" +
+	"\x15ivms101/ivms101.proto\x12\aivms101\x1a\x12ivms101/enum.proto\"\xb6\x01\n" +
 	"\x06Person\x12?\n" +
 	"\x0enatural_person\x18\x01 \x01(\v2\x16.ivms101.NaturalPersonH\x00R\rnaturalPerson\x129\n" +
-	"\flegal_person\x18\x02 \x01(\v2\x14.ivms101.LegalPersonH\x00R\vlegalPersonB\b\n" +
+	"\flegal_person\x18\x02 \x01(\v2\x14.ivms101.LegalPersonH\x00R\vlegalPerson\x12&\n" +
+	"\x0faccount_numbers\x18\x03 \x03(\tR\raccountNumberB\b\n" +
 	"\x06person\"\x9b\x03\n" +
 	"\rNaturalPerson\x12.\n" +
 	"\x04name\x18\x01 \x01(\v2\x1a.ivms101.NaturalPersonNameR\x04name\x12A\n" +
@@ -1180,13 +1207,14 @@ const file_ivms101_ivms101_proto_rawDesc = "" +
 	"\x13national_identifier\x18\x01 \x01(\tR\x12nationalIdentifier\x12]\n" +
 	"\x18national_identifier_type\x18\x02 \x01(\x0e2#.ivms101.NationalIdentifierTypeCodeR\x16nationalIdentifierType\x12(\n" +
 	"\x10country_of_issue\x18\x03 \x01(\tR\x0ecountryOfIssue\x125\n" +
-	"\x16registration_authority\x18\x04 \x01(\tR\x15registrationAuthority\"\xb9\x02\n" +
+	"\x16registration_authority\x18\x04 \x01(\tR\x15registrationAuthority\"\xf6\x02\n" +
 	"\vLegalPerson\x12,\n" +
 	"\x04name\x18\x01 \x01(\v2\x18.ivms101.LegalPersonNameR\x04name\x12A\n" +
-	"\x14geographic_addresses\x18\x02 \x03(\v2\x10.ivms101.AddressR\x11geographicAddress\x12'\n" +
-	"\x0fcustomer_number\x18\x03 \x01(\tR\x0ecustomerNumber\x12X\n" +
+	"\x14geographic_addresses\x18\x02 \x03(\v2\x10.ivms101.AddressR\x11geographicAddress\x12+\n" +
+	"\x0fcustomer_number\x18\x03 \x01(\tB\x02\x18\x01R\x0ecustomerNumber\x12X\n" +
 	"\x17national_identification\x18\x04 \x01(\v2\x1f.ivms101.NationalIdentificationR\x16nationalIdentification\x126\n" +
-	"\x17country_of_registration\x18\x05 \x01(\tR\x15countryOfRegistration\"\x89\x02\n" +
+	"\x17country_of_registration\x18\x05 \x01(\tR\x15countryOfRegistration\x127\n" +
+	"\x17customer_identification\x18\x06 \x01(\tR\x16customerIdentification\"\x89\x02\n" +
 	"\x0fLegalPersonName\x12D\n" +
 	"\x10name_identifiers\x18\x01 \x03(\v2\x1a.ivms101.LegalPersonNameIdR\x0enameIdentifier\x12T\n" +
 	"\x16local_name_identifiers\x18\x02 \x03(\v2\x1f.ivms101.LocalLegalPersonNameIdR\x13localNameIdentifier\x12Z\n" +

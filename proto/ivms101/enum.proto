@@ -212,3 +212,16 @@ enum TransliterationMethodCode {
     // ISO 11940-2:2007
     TRANSLITERATION_METHOD_CODE_THAI = 12;
 }
+
+// Definition: the version of the IVMS 101 standard that the payload conforms to.
+enum PayloadVersionCode {
+    // Unspecified: the payload does not declare a version. Messages that predate
+    // payloadVersion decode to this value.
+    PAYLOAD_VERSION_CODE_UNSPECIFIED = 0;
+
+    // IVMS 101
+    PAYLOAD_VERSION_CODE_101 = 1;
+
+    // IVMS 101.2023
+    PAYLOAD_VERSION_CODE_101_2023 = 2;
+}

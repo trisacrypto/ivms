@@ -465,8 +465,12 @@ type PayloadMetadata struct {
 	// Definition: the method used to map from a national system of writing to Latin script.
 	// Zero or More
 	TransliterationMethod []TransliterationMethodCode `protobuf:"varint,1,rep,packed,name=transliteration_method,json=transliterationMethod,proto3,enum=ivms101.TransliterationMethodCode" json:"transliteration_method,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// Definition: the version of the IVMS 101 standard that the payload conforms to.
+	// Required in IVMS 101.2023. Messages that predate this field decode to
+	// PAYLOAD_VERSION_CODE_UNSPECIFIED.
+	PayloadVersion PayloadVersionCode `protobuf:"varint,2,opt,name=payload_version,json=payloadVersion,proto3,enum=ivms101.PayloadVersionCode" json:"payload_version,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *PayloadMetadata) Reset() {
@@ -506,6 +510,13 @@ func (x *PayloadMetadata) GetTransliterationMethod() []TransliterationMethodCode
 	return nil
 }
 
+func (x *PayloadMetadata) GetPayloadVersion() PayloadVersionCode {
+	if x != nil {
+		return x.PayloadVersion
+	}
+	return PayloadVersionCode_PAYLOAD_VERSION_CODE_UNSPECIFIED
+}
+
 var File_ivms101_identity_proto protoreflect.FileDescriptor
 
 const file_ivms101_identity_proto_rawDesc = "" +
@@ -535,9 +546,10 @@ const file_ivms101_identity_proto_rawDesc = "" +
 	"\x11intermediary_vasp\x18\x01 \x01(\v2\x0f.ivms101.PersonR\x10intermediaryVasp\x12\x1a\n" +
 	"\bsequence\x18\x02 \x01(\x04R\bsequence\"N\n" +
 	"\fTransferPath\x12>\n" +
-	"\rtransfer_path\x18\x01 \x03(\v2\x19.ivms101.IntermediaryVaspR\ftransferPath\"l\n" +
+	"\rtransfer_path\x18\x01 \x03(\v2\x19.ivms101.IntermediaryVaspR\ftransferPath\"\xb2\x01\n" +
 	"\x0fPayloadMetadata\x12Y\n" +
-	"\x16transliteration_method\x18\x01 \x03(\x0e2\".ivms101.TransliterationMethodCodeR\x15transliterationMethodB\x19Z\x17go.trisa.dev/ivms/pb;pbb\x06proto3"
+	"\x16transliteration_method\x18\x01 \x03(\x0e2\".ivms101.TransliterationMethodCodeR\x15transliterationMethod\x12D\n" +
+	"\x0fpayload_version\x18\x02 \x01(\x0e2\x1b.ivms101.PayloadVersionCodeR\x0epayloadVersionB\x19Z\x17go.trisa.dev/ivms/pb;pbb\x06proto3"
 
 var (
 	file_ivms101_identity_proto_rawDescOnce sync.Once
@@ -563,6 +575,7 @@ var file_ivms101_identity_proto_goTypes = []any{
 	(*PayloadMetadata)(nil),        // 7: ivms101.PayloadMetadata
 	(*Person)(nil),                 // 8: ivms101.Person
 	(TransliterationMethodCode)(0), // 9: ivms101.TransliterationMethodCode
+	(PayloadVersionCode)(0),        // 10: ivms101.PayloadVersionCode
 }
 var file_ivms101_identity_proto_depIdxs = []int32{
 	1,  // 0: ivms101.IdentityPayload.originator:type_name -> ivms101.Originator
@@ -578,11 +591,12 @@ var file_ivms101_identity_proto_depIdxs = []int32{
 	8,  // 10: ivms101.IntermediaryVasp.intermediary_vasp:type_name -> ivms101.Person
 	5,  // 11: ivms101.TransferPath.transfer_path:type_name -> ivms101.IntermediaryVasp
 	9,  // 12: ivms101.PayloadMetadata.transliteration_method:type_name -> ivms101.TransliterationMethodCode
-	13, // [13:13] is the sub-list for method output_type
-	13, // [13:13] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	10, // 13: ivms101.PayloadMetadata.payload_version:type_name -> ivms101.PayloadVersionCode
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_ivms101_identity_proto_init() }

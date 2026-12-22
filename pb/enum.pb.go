@@ -453,6 +453,60 @@ func (TransliterationMethodCode) EnumDescriptor() ([]byte, []int) {
 	return file_ivms101_enum_proto_rawDescGZIP(), []int{4}
 }
 
+// Definition: the version of the IVMS 101 standard that the payload conforms to.
+type PayloadVersionCode int32
+
+const (
+	// Unspecified: the payload does not declare a version. Messages that predate
+	// payloadVersion decode to this value.
+	PayloadVersionCode_PAYLOAD_VERSION_CODE_UNSPECIFIED PayloadVersionCode = 0
+	// IVMS 101
+	PayloadVersionCode_PAYLOAD_VERSION_CODE_101 PayloadVersionCode = 1
+	// IVMS 101.2023
+	PayloadVersionCode_PAYLOAD_VERSION_CODE_101_2023 PayloadVersionCode = 2
+)
+
+// Enum value maps for PayloadVersionCode.
+var (
+	PayloadVersionCode_name = map[int32]string{
+		0: "PAYLOAD_VERSION_CODE_UNSPECIFIED",
+		1: "PAYLOAD_VERSION_CODE_101",
+		2: "PAYLOAD_VERSION_CODE_101_2023",
+	}
+	PayloadVersionCode_value = map[string]int32{
+		"PAYLOAD_VERSION_CODE_UNSPECIFIED": 0,
+		"PAYLOAD_VERSION_CODE_101":         1,
+		"PAYLOAD_VERSION_CODE_101_2023":    2,
+	}
+)
+
+func (x PayloadVersionCode) Enum() *PayloadVersionCode {
+	p := new(PayloadVersionCode)
+	*p = x
+	return p
+}
+
+func (x PayloadVersionCode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PayloadVersionCode) Descriptor() protoreflect.EnumDescriptor {
+	return file_ivms101_enum_proto_enumTypes[5].Descriptor()
+}
+
+func (PayloadVersionCode) Type() protoreflect.EnumType {
+	return &file_ivms101_enum_proto_enumTypes[5]
+}
+
+func (x PayloadVersionCode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PayloadVersionCode.Descriptor instead.
+func (PayloadVersionCode) EnumDescriptor() ([]byte, []int) {
+	return file_ivms101_enum_proto_rawDescGZIP(), []int{5}
+}
+
 var File_ivms101_enum_proto protoreflect.FileDescriptor
 
 const file_ivms101_enum_proto_rawDesc = "" +
@@ -499,7 +553,11 @@ const file_ivms101_enum_proto_rawDesc = "" +
 	" TRANSLITERATION_METHOD_CODE_KANA\x10\n" +
 	"\x12$\n" +
 	" TRANSLITERATION_METHOD_CODE_KORE\x10\v\x12$\n" +
-	" TRANSLITERATION_METHOD_CODE_THAI\x10\fB\x19Z\x17go.trisa.dev/ivms/pb;pbb\x06proto3"
+	" TRANSLITERATION_METHOD_CODE_THAI\x10\f*{\n" +
+	"\x12PayloadVersionCode\x12$\n" +
+	" PAYLOAD_VERSION_CODE_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18PAYLOAD_VERSION_CODE_101\x10\x01\x12!\n" +
+	"\x1dPAYLOAD_VERSION_CODE_101_2023\x10\x02B\x19Z\x17go.trisa.dev/ivms/pb;pbb\x06proto3"
 
 var (
 	file_ivms101_enum_proto_rawDescOnce sync.Once
@@ -513,13 +571,14 @@ func file_ivms101_enum_proto_rawDescGZIP() []byte {
 	return file_ivms101_enum_proto_rawDescData
 }
 
-var file_ivms101_enum_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_ivms101_enum_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
 var file_ivms101_enum_proto_goTypes = []any{
 	(NaturalPersonNameTypeCode)(0),  // 0: ivms101.NaturalPersonNameTypeCode
 	(LegalPersonNameTypeCode)(0),    // 1: ivms101.LegalPersonNameTypeCode
 	(AddressTypeCode)(0),            // 2: ivms101.AddressTypeCode
 	(NationalIdentifierTypeCode)(0), // 3: ivms101.NationalIdentifierTypeCode
 	(TransliterationMethodCode)(0),  // 4: ivms101.TransliterationMethodCode
+	(PayloadVersionCode)(0),         // 5: ivms101.PayloadVersionCode
 }
 var file_ivms101_enum_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -539,7 +598,7 @@ func file_ivms101_enum_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ivms101_enum_proto_rawDesc), len(file_ivms101_enum_proto_rawDesc)),
-			NumEnums:      5,
+			NumEnums:      6,
 			NumMessages:   0,
 			NumExtensions: 0,
 			NumServices:   0,

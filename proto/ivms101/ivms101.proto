@@ -56,6 +56,10 @@ message Person {
         LegalPerson legal_person = 2;
     }
 
+    // Definition: the account numbers of the person, as used by the VASP.
+    // Zero or more
+    repeated string account_numbers = 3 [json_name = "accountNumber"];
+
 }
 
 // Definition: refers to a uniquely distinguishable individual; one single person
@@ -327,7 +331,9 @@ message LegalPerson {
     // "customerIdentification"
     // Datatype: “Max50Text”
     // Optional
-    string customer_number = 3;
+    // Deprecated: use customer_identification, which is the name given in the
+    // element table of section 5.2.9.1. Kept so that existing messages still decode.
+    string customer_number = 3 [deprecated = true];
 
     // Definition: A distinct identifier used by governments of countries to uniquely
     // identify a natural or legal person.
@@ -340,6 +346,11 @@ message LegalPerson {
     // Datatype: “CountryCode”
     // Optional
     string country_of_registration = 5;
+
+    // Definition: The unique identification number applied by the VASP to customer.
+    // Datatype: “Max50Text”
+    // Optional
+    string customer_identification = 6 [json_name = "customerIdentification"];
 }
 
 message LegalPersonName {

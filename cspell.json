@@ -58,6 +58,7 @@
     "honnef",
     "protoc",
     "protojson",
+    "protoreflect",
     "staticcheck",
     "stretchr",
     "testdata"

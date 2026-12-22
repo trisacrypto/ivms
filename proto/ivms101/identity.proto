@@ -129,4 +129,9 @@ message PayloadMetadata {
     // Definition: the method used to map from a national system of writing to Latin script.
     // Zero or More
     repeated TransliterationMethodCode transliteration_method = 1;
+
+    // Definition: the version of the IVMS 101 standard that the payload conforms to.
+    // Required in IVMS 101.2023. Messages that predate this field decode to
+    // PAYLOAD_VERSION_CODE_UNSPECIFIED.
+    PayloadVersionCode payload_version = 2;
 }
