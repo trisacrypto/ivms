@@ -10,6 +10,7 @@
 - Test all: `go test -race ./...`
 - Lint & format: `staticcheck ./...` and `gofmt -s -w .`
 - Build: `go build ./...`
+- Generate protocol buffer code: `go generate ./pb/`, which needs `protoc` 37.1 and `protoc-gen-go` v1.36.12 on `PATH`.
 - Tidy modules: `go mod tidy`
 - Spellcheck: `cspell`, or `npx cspell <files>` to check only the files you changed.
 - Vulnerability scan: `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`
@@ -22,6 +23,11 @@
 - Use `any` instead of `interface{}`.
 - Do not use `errors.New` inside of functions, instead define errors as variables in an `errors.go` file and return the variable.
 - Update this file when project conventions change.
+
+## Protocol Buffers
+
+- The Go code in `pb/` is generated. Don't edit `pb/*.pb.go` by hand: change the `.proto` files in `proto/ivms101`, then run `go generate ./pb/` and commit the regenerated files with the change.
+- Protocol buffer changes must be additive, because TRISA nodes already exchange these messages. Never renumber or remove a field or enum value; deprecate it instead, as `customer_number` is.
 
 ## Testing Rules
 
