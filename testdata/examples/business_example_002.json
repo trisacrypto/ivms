@@ -1,0 +1,76 @@
+{
+  "payloadMetadata": {
+    "payloadVersion": "101.2023",
+    "transliterationMethod": "hani"
+  },
+  "originator": {
+    "originatorPerson": [
+      {
+        "naturalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "primaryIdentifier": "Wu",
+                "secondaryIdentifier": "Xinli",
+                "nameIdentifierType": "LEGL"
+              }
+            ],
+            "localNameIdentifier": [
+              {
+                "primaryIdentifier": "吴",
+                "secondaryIdentifier": "信利",
+                "nameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "nationalIdentification": {
+            "nationalIdentifier": "446005",
+            "nationalIdentifierType": "RAID",
+            "registrationAuthority": "RA000553"
+          },
+          "countryOfResidence": "TZ"
+        }
+      }
+    ]
+  },
+  "beneficiary": {
+    "beneficiaryPerson": [
+      {
+        "legalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "legalPersonName": "ABC Limited",
+                "legalPersonNameIdentifierType": "LEGL"
+              },
+              {
+                "legalPersonName": "CBA Trading",
+                "legalPersonNameIdentifierType": "TRAD"
+              }
+            ]
+          }
+        },
+        "accountNumber": ["00010190CBATRAD"]
+      }
+    ]
+  },
+  "transferPath": {
+    "transferPath": [
+      {
+        "intermediaryVASP": {
+          "legalPerson": {
+            "name": {
+              "nameIdentifier": [
+                {
+                  "legalPersonName": "VASP E",
+                  "legalPersonNameIdentifierType": "LEGL"
+                }
+              ]
+            }
+          }
+        },
+        "sequence": 0
+      }
+    ]
+  }
+}

@@ -1,2 +1,52 @@
-# ivms
-Implements the IVMS 101.2023 specification as a Go module using the InterVASP JSON schema
+# IVMS
+
+The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development: the Go types, serialization, and reference data are added in stages, and this repository currently holds the module, the JSON schema, and the test data.
+
+## Contents
+
+- [Getting started](#getting-started)
+- [JSON schema bundle](#json-schema-bundle)
+- [Contributing](#contributing)
+
+## Getting started
+
+The module requires Go 1.27 or later. To add it to a project, run:
+
+```
+go get go.trisa.dev/ivms@latest
+```
+
+Then import it in your code:
+
+```go
+import "go.trisa.dev/ivms"
+```
+
+The package name is `ivms`. Until the data types land, importing the module gives you the package documentation only. To check IVMS 101 messages today, use the [JSON schema bundle](#json-schema-bundle) with a JSON Schema validator.
+
+## JSON schema bundle
+
+The IVMS 101.2023 JSON schema is split across several files that reference each other. The bundle, [`testdata/ivms101.bundle.json`](testdata/ivms101.bundle.json), combines them into one self-contained schema. It is copied from [trisacrypto/ivms101](https://github.com/trisacrypto/ivms101) at a pinned commit, and [testdata/README.md](testdata/README.md) describes how it was built and how to update it.
+
+To validate an IVMS 101 JSON message against the bundle, install the [jsonschema CLI](https://github.com/sourcemeta/jsonschema) and run:
+
+```
+jsonschema validate testdata/ivms101.bundle.json message.json
+```
+
+The bundle needs no `--resolve` option, because it has no external references. `jsonschema` reports `1 validated, 1 passed, 0 failed` when the message is valid. Add `--verbose` to see per-file results when you validate several files.
+
+The examples in [`testdata/examples`](testdata/examples) are sample messages for the schema. `ivmsvalidator.json` is a subset of the standard from 21 Analytics and fails validation, as the upstream README documents.
+
+## Contributing
+
+Run the checks in this order before you commit:
+
+```
+gofmt -s -w .
+staticcheck ./...
+go test -race ./...
+cspell "**/*"
+```
+
+[AGENTS.md](AGENTS.md) describes the project's conventions for code, tests, documentation, and pull requests.

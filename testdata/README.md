@@ -1,0 +1,28 @@
+# Test data
+
+These files are test data for the IVMS 101.2023 package. They are copied from
+[trisacrypto/ivms101](https://github.com/trisacrypto/ivms101) at commit `fe83442a9a2ef93a754036e10a64cf28abf409b760039ee22c92772844db96cb`, the committed `HEAD` of that repository.
+
+- `ivms101.bundle.json` is the IVMS 101.2023 JSON schema, bundled into one self-contained file.
+- `examples/` holds example IVMS 101 messages.
+- `LICENSE` is the MIT license of the upstream repository.
+
+Don't edit these files by hand. To update them:
+
+1. In a checkout of `trisacrypto/ivms101`, pick the commit to bundle from and confirm the checkout is clean.
+2. Export that commit to a directory outside the schema repository, so the bundle is never written into it:
+
+   ```
+   mkdir -p /tmp/ivms101-head && git archive <commit> | tar -x -C /tmp/ivms101-head
+   ```
+
+3. In that directory, bundle the schema with the [jsonschema CLI](https://github.com/sourcemeta/jsonschema):
+
+   ```
+   cd /tmp/ivms101-head && jsonschema bundle ivms.schema.json --resolve . --extension .schema.json > /tmp/ivms101.bundle.json
+   ```
+
+4. Copy `/tmp/ivms101.bundle.json` to `testdata/ivms101.bundle.json`, copy `examples/*.json` and `LICENSE` from the export, and update the commit in this file.
+5. Run `go test ./...` in this repository.
+
+`examples/ivmsvalidator.json` fails schema validation. The upstream README documents that it is a subset of the standard from 21 Analytics, so do not treat it as a valid message.
