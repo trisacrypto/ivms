@@ -26,3 +26,12 @@ Don't edit these files by hand. To update them:
 5. Run `go test ./...` in this repository.
 
 `examples/ivmsvalidator.json` fails schema validation. The upstream README documents that it is a subset of the standard from 21 Analytics, so do not treat it as a valid message.
+
+## TRISA fixtures
+
+`trisa/` holds an identity payload made by the current `trisa/pkg/ivms101` types, so that the generated code in `pb` can be tested for wire compatibility with TRISA nodes. They are not copies of the IVMS 101.2023 schema data, and they must not be updated to match a schema change.
+
+- `identity_payload.pb.json` is copied from `trisa/pkg/ivms101/testdata/identity_payload.pb.json` at commit `dbfd1ae113d8b56aec086225340f360c434a08e3`.
+- `identity_payload.bin` is the binary encoding of that JSON, made with TRISA's own types. It was built by a small scratch program outside both repositories that calls `protojson.Unmarshal` into `ivms101.IdentityPayload` and then `proto.Marshal`, at the same commit.
+
+To regenerate the binary fixture, rebuild it from the same TRISA commit with that program, and update the commit in this file.

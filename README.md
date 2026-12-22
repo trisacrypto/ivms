@@ -6,6 +6,7 @@ The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](http
 
 - [Getting started](#getting-started)
 - [JSON schema bundle](#json-schema-bundle)
+- [Protocol buffers](#protocol-buffers)
 - [Contributing](#contributing)
 
 ## Getting started
@@ -37,6 +38,24 @@ jsonschema validate testdata/ivms101.bundle.json message.json
 The bundle needs no `--resolve` option, because it has no external references. `jsonschema` reports `1 validated, 1 passed, 0 failed` when the message is valid. Add `--verbose` to see per-file results when you validate several files.
 
 The examples in [`testdata/examples`](testdata/examples) are sample messages for the schema. `ivmsvalidator.json` is a subset of the standard from 21 Analytics and fails validation, as the upstream README documents.
+
+## Protocol buffers
+
+The `pb` package holds the Go code generated from the IVMS 101 protocol buffer definitions in [`proto/ivms101`](proto/ivms101). Its proto package is `ivms101`, the same as the package in TRISA's `pkg/ivms101`, so the wire format and the `type.googleapis.com/ivms101.IdentityPayload` type URL match what TRISA nodes already exchange. Every change to the protos is additive: field numbers and enum values are never renumbered or removed.
+
+### Registry conflict with TRISA
+
+Protobuf registers each message and enum under its full name. Both `go.trisa.dev/ivms/pb` and `github.com/trisacrypto/trisa/pkg/ivms101` register the names `ivms101.*`, so a program that links both packages panics at start-up with `file "ivms101/enum.proto" is already registered`. Don't import both packages into the same binary. Use `pb` for new code, and move code that still uses `pkg/ivms101` to `pb` rather than importing both.
+
+### Generating the code
+
+Regenerate the code after changing a `.proto` file, from the root of this repository:
+
+```
+go generate ./pb/
+```
+
+This needs `protoc` 37.1 and `protoc-gen-go` v1.36.12 on your `PATH`. CI regenerates the code and fails if the committed files in `pb` differ.
 
 ## Contributing
 

@@ -7,6 +7,8 @@
     "go.mod",
     "cspell.json",
     "go.sum",
+    "pb/*.pb.go",
+    "proto/ivms101/**",
     "testdata/**"
   ],
   "ignoreRandomStrings": true,
@@ -48,12 +50,16 @@
     "subtests",
     "trisa",
     "trisacrypto",
+    "unmarshal",
     "vasp"
   ],
   "ignoreWords": [
     "gofmt",
     "govulncheck",
     "honnef",
+    "protoc",
+    "protojson",
+    "protoreflect",
     "staticcheck",
     "stretchr",
     "testdata"
