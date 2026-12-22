@@ -36,8 +36,46 @@ jobs:
       - name: Spell Check
         run: npx --yes cspell@10.7.0 "**/*"
 
+  generated:
+    name: Generated Code
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.sum
+
+      - name: Install protoc
+        uses: arduino/setup-protoc@v3
+        with:
+          version: "37.1"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install protoc-gen-go
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Generate Code
+        run: go generate ./pb/
+
+      - name: Check Generated Code Is Current
+        run: |
+          if [ -n "$(git status --porcelain -- pb)" ]; then
+            git --no-pager diff -- pb
+            git status --porcelain -- pb
+            echo "Generated code in pb/ is out of date. Run go generate ./pb/ and commit the result." >&2
+            exit 1
+          fi
+
   tests:
     name: Go Test
+    needs: generated
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
