@@ -53,6 +53,7 @@
   "ignoreWords": [
     "gofmt",
     "govulncheck",
+    "honnef",
     "staticcheck",
     "stretchr",
     "testdata"
