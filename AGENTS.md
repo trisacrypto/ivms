@@ -34,6 +34,7 @@
 
 ## Documentation
 
+- Write the acronym TRISA and VASP in uppercase in prose, comments, and documentation. Use lowercase `trisa` and `vasp` only in code, such as import paths, module names, package names, and identifiers.
 - Use `cspell` to ensure spelling is correct; maintain the `cspell.json` file for
   correct spellings of words or variable names that `cspell` does not recognize.
 - Lists in `cspell.json` should be ordered alphabetically.
