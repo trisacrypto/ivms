@@ -1,0 +1,61 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/packages/cspell-types/cspell.schema.json",
+  "version": "0.2",
+  "language": "en",
+  "ignorePaths": [
+    ".git/**",
+    "go.mod",
+    "cspell.json",
+    "go.sum",
+    "testdata/**"
+  ],
+  "ignoreRandomStrings": true,
+  "patterns": [
+    {
+      "name": "GoImportBlock",
+      "pattern": "/^import\\s*\\([\\s\\S]*?^\\)/gm",
+      "description": "Multi-line Go import ( ... ) block"
+    },
+    {
+      "name": "GoImportLine",
+      "pattern": "/^import\\s+[^(\\s].*$/gm",
+      "description": "Single line Go import statement"
+    },
+    {
+      "name": "GoErrArgsVars",
+      "pattern": "/\\b(?:[a-z](?:err|args)|(?:err|args)[a-z])\\b/gi",
+      "description": "Go variable names with a single character before or after err or args (e.g. perr, errc, nargs, argsv)"
+    }
+  ],
+  "ignoreRegExpList": [
+    "/\\b[0-9A-HJKMNP-TV-Z]{26}\\b/gi",
+    "/\\bu[0-9A-HJKMNP-TV-Z]{26}\\b/gi"
+  ],
+  "languageSettings": [
+    {
+      "languageId": "go",
+      "ignoreRegExpList": [
+        "GoImportBlock",
+        "GoImportLine",
+        "GoErrArgsVars"
+      ]
+    }
+  ],
+  "words": [
+    "ivms",
+    "ivmsvalidator",
+    "slugified",
+    "subtests",
+    "trisa",
+    "trisacrypto",
+    "vasp"
+  ],
+  "ignoreWords": [
+    "gofmt",
+    "govulncheck",
+    "honnef",
+    "staticcheck",
+    "stretchr",
+    "testdata"
+  ]
+}

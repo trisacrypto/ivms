@@ -1,0 +1,781 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.intervasp.org/schemas/101.2023/ivms",
+  "title": "IVMS",
+  "description": "The Intervasp Message Schema (IVMS) is a JSON schema for the Intervasp message format.",
+  "type": "object",
+  "required": [ "originator", "beneficiary", "payloadMetadata" ],
+  "properties": {
+    "originator": {
+      "description": "The originator is defined in Section 1.1 as the account holder who allows the VA transfer from that account or, where there is no account, the natural or legal person that places the order with the originating VASP to perform the VA transfer.",
+      "type": "object",
+      "required": [ "originatorPerson" ],
+      "properties": {
+        "originatorPerson": {
+          "description": "The account holder who allows the VA transfer from that account or, where there is no account, the natural or legal person that places the order with the originating VASP to perform the VA transfer.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$comment": "C1 OriginatorInformationNaturalPerson and C4 OriginatorInformationLegalPerson apply to originators only.",
+            "$ref": "https://www.intervasp.org/schemas/101.2023/person",
+            "properties": {
+              "naturalPerson": {
+                "anyOf": [
+                  {
+                    "required": [ "geographicAddress" ]
+                  },
+                  {
+                    "required": [ "customerIdentification" ]
+                  },
+                  {
+                    "required": [ "nationalIdentification" ]
+                  },
+                  {
+                    "required": [ "dateAndPlaceOfBirth" ]
+                  }
+                ]
+              },
+              "legalPerson": {
+                "anyOf": [
+                  {
+                    "required": [ "geographicAddress" ]
+                  },
+                  {
+                    "required": [ "nationalIdentification" ]
+                  },
+                  {
+                    "required": [ "customerIdentification" ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "beneficiary": {
+      "description": "The beneficiary is defined in Section 1.1 as the natural or legal person or legal arrangement who is identified by the originator as the receiver of the requested VA transfer.",
+      "type": "object",
+      "required": [ "beneficiaryPerson" ],
+      "properties": {
+        "beneficiaryPerson": {
+          "description": "The natural or legal person or legal arrangement who is identified by the originator as the receiver of the requested VA transfer.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "https://www.intervasp.org/schemas/101.2023/person"
+          }
+        }
+      }
+    },
+    "originatingVASP": {
+      "description": "The originating VASP is defined in Section 1.1 as the VASP which initiates the VA transfer, and transfers the VA upon receiving the request for a VA transfer on behalf of the originator.",
+      "type": "object",
+      "required": [ "originatingVASP" ],
+      "properties": {
+        "originatingVASP": {
+          "description": "Refers to the VASP which initiates the VA transfer, and transfers the VA upon receiving the request for a VA transfer on behalf of the originator.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/person",
+          "type": "object"
+        }
+      }
+    },
+    "beneficiaryVASP": {
+      "description": "The beneficiary is defined in Section 1.1 as the VASP which receives the transfer of a virtual asset from the originating VASP directly or through an intermediary VASP and makes the funds available to the beneficiary.",
+      "type": "object",
+      "required": [ "beneficiaryVASP" ],
+      "properties": {
+        "beneficiaryVASP": {
+          "description": "The VASP which receives the transfer of a virtual asset from the originating VASP directly or through an intermediary VASP and makes the funds available to the beneficiary.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/person",
+          "type": "object"
+        }
+      }
+    },
+    "transferPath": {
+      "type": "object",
+      "properties": {
+        "transferPath": {
+          "description": "The intermediary VASP(s) participating in a serial chain that receive and retransmit a VA transfer on behalf of the originating VASP and the beneficiary VASP, or another intermediary VASP, together with their corresponding sequence number.",
+          "$comment": "C12 sequentialIntegrity: Occurrences of this component must have a corresponding sequence value starting from 0 and remain uninterrupted through to the final instance.",
+          "type": "array",
+          "minItems": 0,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/IntermediaryVASP"
+          }
+        }
+      }
+    },
+    "payloadMetadata": {
+      "description": "Data describing the contents of the payload.",
+      "type": "object",
+      "required": [ "payloadVersion" ],
+      "properties": {
+        "transliterationMethod": {
+          "description": "The method used to map from a national system of writing to Latin script.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/TransliterationMethodCode"
+        },
+        "payloadVersion": {
+          "description": "The version of IVMS 101 to which the payload complies.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/PayloadVersionCode"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "IntermediaryVASP": {
+      "description": "",
+      "type": "object",
+      "required": [ "intermediaryVASP", "sequence" ],
+      "properties": {
+        "intermediaryVASP": {
+          "description": "The VASP in a serial chain that receives and retransmits a VA transfer on behalf of the originating VASP and the beneficiary VASP, or another intermediary VASP.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/person"
+        },
+        "sequence": {
+          "description": "The sequence in a serial chain at which the corresponding intermediary VASP participates in the transfer.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Number"
+        }
+      }
+    },
+    "https://www.intervasp.org/schemas/101.2023/address": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.intervasp.org/schemas/101.2023/address",
+      "title": "Address",
+      "description": "The particulars of a location at which a person may be communicated with.",
+      "$comment": "C8 ValidAddress: There must be at least one occurrence of the element addressLine or (streetName and buildingName and/or buildingNumber).",
+      "type": "object",
+      "oneOf": [
+        {
+          "required": [ "addressLine" ]
+        },
+        {
+          "anyOf": [
+            {
+              "required": [ "buildingName" ]
+            },
+            {
+              "required": [ "buildingNumber" ]
+            }
+          ],
+          "required": [ "streetName" ]
+        }
+      ],
+      "required": [ "addressType", "country" ],
+      "properties": {
+        "addressType": {
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/AddressTypeCode"
+        },
+        "department": {
+          "description": "Identification of a division of a large organisation or building.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max50Text"
+        },
+        "subDepartment": {
+          "description": "Identification of a sub-division of a large organisation or building.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max70Text"
+        },
+        "streetName": {
+          "description": "Name of a street or thoroughfare.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max70Text"
+        },
+        "buildingNumber": {
+          "description": "Number that identifies the position of a building on a street.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max16Text"
+        },
+        "buildingName": {
+          "description": "Name of the building or house.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max35Text"
+        },
+        "floor": {
+          "description": "Floor or storey within a building.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max70Text"
+        },
+        "postBox": {
+          "description": "Numbered box in a post office, assigned to a person or organisation, where letters are kept until called for.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max16Text"
+        },
+        "room": {
+          "description": "Building room number.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max70Text"
+        },
+        "postcode": {
+          "description": "Identifier consisting of a group of letters and/or numbers that is added to a postal address to assist the sorting of mail.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max16Text"
+        },
+        "townName": {
+          "description": "Name of a built-up area, with defined boundaries, and a local government.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max35Text"
+        },
+        "townLocationName": {
+          "description": "Specific location name within the town.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max35Text"
+        },
+        "districtName": {
+          "description": "Identifies a subdivision within a country subdivision.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max35Text"
+        },
+        "countrySubDivision": {
+          "description": "Definition: Identifies a subdivision of a country for example, state, region, province, départment or county.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max35Text"
+        },
+        "addressLine": {
+          "description": "Information that locates and identifies a specific address, as defined by postal services, presented in free format text.",
+          "type": "array",
+          "maxItems": 7,
+          "minItems": 0,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max70Text"
+          }
+        },
+        "country": {
+          "description": "Nation with its own government.",
+          "$comment": "C3 ValidCountry: The value of the element country must be one of the ISO 3166-1 alpha-2 codes.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/CountryCode"
+        }
+      }
+    },
+    "https://www.intervasp.org/schemas/101.2023/nationalIdentification": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.intervasp.org/schemas/101.2023/nationalIdentification",
+      "title": "NationalIdentification",
+      "description": "A distinct identifier used by governments of countries to uniquely identify a natural or legal person.",
+      "$comment": "C7 ValidNationalIdentifierLegalPerson: A legal person must have a value for nationalIdentifierType of either 'RAID' or 'MISC' or 'LEIX' or 'TXID'. C9 CompleteNationalIdentifierLegalPerson: A LegalPerson must not have a value for countryOfIssue and (must have a value for the element RegistrationAuthority if the value for nationalIdentifierType is not 'LEIX' and must not have a value for the element RegistrationAuthority if the value for nationalIdentifierType is 'LEIX').",
+      "type": "object",
+      "required": [ "nationalIdentifier", "nationalIdentifierType" ],
+      "properties": {
+        "nationalIdentifier": {
+          "description": "An identifier issued by an appropriate issuing authority.",
+          "$comment": "C11 ValidLEI: A LegalPerson with a nationalIdentifierType of 'LEIX' must have a value for the element nationalIdentifier that adheres to the convention as stated in datatype 'LEIText'.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max35Text"
+        },
+        "nationalIdentifierType": {
+          "description": "Specifies the type of identifier specified.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/NationalIdentifierTypeCode"
+        },
+        "countryOfIssue": {
+          "description": "Country of the issuing authority.",
+          "$comment": "C3 Country: The value used for the field country must be present on the ISO-3166-1 alpha-2 codes or the value XX.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/CountryCode"
+        },
+        "registrationAuthority": {
+          "description": "A code specifying the registration authority.",
+          "$comment": "C10 RegistrationAuthority: The value used for the applicable element must be present on the GLEIF Registration Authorities List.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/RegistrationAuthority"
+        }
+      }
+    },
+    "https://www.intervasp.org/schemas/101.2023/legalPerson": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.intervasp.org/schemas/101.2023/legalPerson",
+      "title": "LegalPerson",
+      "description": "Refers to any entity other than a natural person that can establish a permanent customer relationship with an affected entity or otherwise own property. This can include companies, bodies corporate, foundations, anstalt, partnerships, or associations and other relevantly similar entities.",
+      "$comment": "C4 OriginatorInformationLegalPerson: If the originator is a LegalPerson either (geographicAddress with an addressType value of 'GEOG') and/or nationalIdentification and/or customerIdentification is required.",
+      "type": "object",
+      "required": [ "name" ],
+      "properties": {
+        "name": {
+          "description": "The name of the legal person.",
+          "$comment": "C5 LegalNamePresentLegalPerson: At least one occurrence of legalPersonNameID must have the value 'LEGL' specified in the element legalPersonNameIdentifierType.",
+          "type": "object",
+          "required": [ "nameIdentifier" ],
+          "properties": {
+            "nameIdentifier": {
+              "description": "List of the names and types of name by which the legal person is known.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "description": "The name and type of name by which the legal person is known.",
+                "type": "object",
+                "required": [
+                  "legalPersonName",
+                  "legalPersonNameIdentifierType"
+                ],
+                "properties": {
+                  "legalPersonName": {
+                    "description": "Name by which the legal person is known.",
+                    "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max100Text"
+                  },
+                  "legalPersonNameIdentifierType": {
+                    "description": "The nature of the name specified.",
+                    "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/LegalPersonNameTypeCode"
+                  }
+                }
+              }
+            },
+            "localNameIdentifier": {
+              "description": "List of the names and type of names by which the legal person is known using local characters.",
+              "type": "array",
+              "minItems": 0,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/LocalLegalPersonNameID"
+              }
+            },
+            "phoneticNameIdentifier": {
+              "description": "List of the alternate representation of a name that corresponds to the manner the name is pronounced.",
+              "type": "array",
+              "minItems": 0,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/LocalLegalPersonNameID"
+              }
+            }
+          }
+        },
+        "geographicAddress": {
+          "description": "The address of the legal person.",
+          "$comment": "C8 ValidAddress: There must be at least one occurrence of the element addressLine or (streetName and buildingName and/or buildingNumber).",
+          "type": "array",
+          "minItems": 0,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "https://www.intervasp.org/schemas/101.2023/address"
+          }
+        },
+        "customerIdentification": {
+          "description": "A distinct identifier that uniquely identifies the person to the institution in context.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max50Text"
+        },
+        "nationalIdentification": {
+          "description": "A distinct identifier used by governments of countries to uniquely identify a natural or legal person.",
+          "$comment": "C7 ValidNationalIdentifierLegalPerson: A legal person must have a value for nationalIdentifierType of either 'RAID' or 'MISC' or 'LEIX' or 'TXID'. C9 CompleteNationalIdentifierLegalPerson: A LegalPerson must not have a value for countryOfIssue and (must have a value for the element RegistrationAuthority if the value for nationalIdentifierType is not 'LEIX' and must not have a value for the element RegistrationAuthority if the value for nationalIdentifierType is 'LEIX').",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/nationalIdentification"
+        },
+        "countryOfRegistration": {
+          "description": "The country in which the legal person is registered. ",
+          "$comment": "C3 Country: The value used for the field country must be present on the ISO-3166-1 alpha-2 codes or the value XX.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/CountryCode"
+        }
+      },
+      "$defs": {
+        "LocalLegalPersonNameID": {
+          "description": "List of the names and type of names by which the legal person is known using local characters.",
+          "type": "object",
+          "required": [ "legalPersonName", "legalPersonNameIdentifierType" ],
+          "properties": {
+            "legalPersonName": {
+              "description": "Name by which the legal person is known.",
+              "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/LocalMax100Text"
+            },
+            "legalPersonNameIdentifierType": {
+              "description": "The nature of the name specified.",
+              "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/LegalPersonNameTypeCode"
+            }
+          }
+        }
+      }
+    },
+    "https://www.intervasp.org/schemas/101.2023/naturalPerson": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.intervasp.org/schemas/101.2023/naturalPerson",
+      "title": "NaturalPerson",
+      "description": "Refers to a uniquely distinguishable individual; one single person.",
+      "$comment": "C1 OriginatorInformationNaturalPerson: If the originator is a NaturalPerson either (geographicAddress with an addressType value of 'GEOG' or 'HOME' or 'BIZZ') and/or customerIdentification and/or nationalIdentification and/or dateAndPlaceOfBirth is required.",
+      "type": "object",
+      "required": [ "name" ],
+      "properties": {
+        "name": {
+          "description": "The distinct words used as identification for an individual.",
+          "$comment": "C6 LegalNamePresentNaturalPerson: At least one occurrence of naturalPersonNameID must have the value 'LEGL' specified in the element naturalPersonNameIdentifierType.",
+          "type": "object",
+          "required": [ "nameIdentifier" ],
+          "properties": {
+            "nameIdentifier": {
+              "description": "List of full names separated into primary and secondary identifier.",
+              "$comment": "C6 LegalNamePresentNaturalPerson: At least one occurrence of naturalPersonNameID must have the value 'LEGL' specified in the element naturalPersonNameIdentifierType.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "description": "Full name separated into primary and secondary identifier.",
+                "type": "object",
+                "required": [ "primaryIdentifier", "nameIdentifierType" ],
+                "properties": {
+                  "primaryIdentifier": {
+                    "description": "This may be the family name, the maiden name or the married name, the main name, the surname, and in some cases, the entire name where the natural person's name cannot be divided into two parts, or where the sender is unable to divide the natural person's name into two parts.",
+                    "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max100Text"
+                  },
+                  "secondaryIdentifier": {
+                    "description": "These may be the forenames, familiar names, given names, initials, prefixes, suffixes or Roman numerals (where considered to be legally part of the name) or any other secondary names.",
+                    "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max100Text"
+                  },
+                  "nameIdentifierType": {
+                    "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/NaturalPersonNameTypeCode"
+                  }
+                }
+              }
+            },
+            "localNameIdentifier": {
+              "description": "Full name separated into primary and secondary identifier using local characters.",
+              "type": "array",
+              "minItems": 0,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/LocalNaturalPersonNameID"
+              }
+            },
+            "phoneticNameIdentifier": {
+              "description": "Alternate representation of a name that corresponds to the manner the name is pronounced.",
+              "type": "array",
+              "minItems": 0,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/LocalNaturalPersonNameID"
+              }
+            }
+          }
+        },
+        "geographicAddress": {
+          "description": "A list of the particulars of locations at which a person may be communicated with.",
+          "$comment": "C8 ValidAddress: There must be at least one occurrence of the element addressLine or (streetName and buildingName and/or buildingNumber).",
+          "type": "array",
+          "minItems": 0,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "https://www.intervasp.org/schemas/101.2023/address"
+          }
+        },
+        "nationalIdentification": {
+          "description": "A distinct identifier used by governments of countries to uniquely identify a natural or legal person.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/nationalIdentification"
+        },
+        "customerIdentification": {
+          "description": "Definition: a distinct identifier that uniquely identifies the person to the institution in context.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max50Text"
+        },
+        "dateAndPlaceOfBirth": {
+          "description": "Date and place of birth of a person.",
+          "$comment": "C2 DateInPast: If dateOfBirth is specified, the date specified must be a historic date (i.e. a date prior to the current date)",
+          "type": "object",
+          "required": [ "dateOfBirth", "placeOfBirth" ],
+          "properties": {
+            "dateOfBirth": {
+              "description": "Date on which a person is born.",
+              "$comment": "C2 DateInPast: If dateOfBirth is specified, the date specified must be a historic date (i.e. a date prior to the current date)",
+              "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Date"
+            },
+            "placeOfBirth": {
+              "description": "The town and/or the city and/or the suburb and/or the country subdivision and/or the country where the person was born.",
+              "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max70Text"
+            }
+          }
+        },
+        "countryOfResidence": {
+          "description": "Country in which a person resides (the place of a person's home).",
+          "$comment": "C3 Country: The value used for the field country must be present on the ISO-3166-1 alpha-2 codes or the value XX.",
+          "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/CountryCode"
+        }
+      },
+      "$defs": {
+        "LocalNaturalPersonNameID": {
+          "description": "List of full names separated into primary and secondary identifier, localized or phonetic.",
+          "type": "object",
+          "required": [ "primaryIdentifier", "nameIdentifierType" ],
+          "properties": {
+            "primaryIdentifier": {
+              "description": "This may be the family name, the maiden name or the married name, the main name, the surname, and in some cases, the entire name where the natural person's name cannot be divided into two parts, or where the sender is unable to divide the natural person's name into two parts.",
+              "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/LocalMax100Text"
+            },
+            "secondaryIdentifier": {
+              "description": "These may be the forenames, familiar names, given names, initials, prefixes, suffixes or Roman numerals (where considered to be legally part of the name) or any other secondary names.",
+              "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/LocalMax100Text"
+            },
+            "nameIdentifierType": {
+              "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/NaturalPersonNameTypeCode"
+            }
+          }
+        }
+      }
+    },
+    "https://www.intervasp.org/schemas/101.2023/person": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.intervasp.org/schemas/101.2023/person",
+      "title": "Person",
+      "description": "An account holder that may act as participating party in a travel rule transaction.",
+      "$comment": "Subject to NaturalPerson constraints C1, C2, C3, C6, and C8 or LegalPerson constraints C3, C4, C5, C7, C8, C9, C10, and C11",
+      "type": "object",
+      "oneOf": [
+        {
+          "required": [ "naturalPerson" ]
+        },
+        {
+          "required": [ "legalPerson" ]
+        }
+      ],
+      "properties": {
+        "naturalPerson": {
+          "$ref": "https://www.intervasp.org/schemas/101.2023/naturalPerson"
+        },
+        "legalPerson": {
+          "$ref": "https://www.intervasp.org/schemas/101.2023/legalPerson"
+        },
+        "accountNumber": {
+          "description": "Identifier of an account that is used to process the transaction. The value for this element is case-sensitive.",
+          "type": "array",
+          "minItems": 0,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "https://www.intervasp.org/schemas/101.2023/datatypes#/$defs/Max512Text"
+          }
+        }
+      }
+    },
+    "https://www.intervasp.org/schemas/101.2023/datatypes": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.intervasp.org/schemas/101.2023/datatypes",
+      "title": "Datatypes",
+      "description": "Datatypes defined in Section 5.3 of the IVMS 101.2023 Specification.",
+      "$defs": {
+        "Max100Text": {
+          "description": "A character string that is restricted to a maximum length of 100 characters, limited to Latin characters and numbers.",
+          "type": "string",
+          "pattern": "^[ -~]{1,100}$"
+        },
+        "LocalMax100Text": {
+          "description": "A character string that is restricted to a maximum length of 100 characters.",
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "Max50Text": {
+          "description": "A character string that is restricted to a maximum length of 50 characters, limited to Latin characters and numbers.",
+          "type": "string",
+          "pattern": "^[ -~]{1,50}$"
+        },
+        "Max70Text": {
+          "description": "A character string that is restricted to a maximum length of 70 characters, limited to Latin characters and numbers.",
+          "type": "string",
+          "pattern": "^[ -~]{1,70}$"
+        },
+        "Max35Text": {
+          "description": "A character string that is restricted to a maximum length of 35 characters, limited to Latin characters and numbers.",
+          "type": "string",
+          "pattern": "^[ -~]{1,35}$"
+        },
+        "Max16Text": {
+          "description": "A character string that is restricted to a maximum length of 16 characters, limited to Latin characters and numbers.",
+          "type": "string",
+          "pattern": "^[ -~]{1,16}$"
+        },
+        "Max512Text": {
+          "description": "A character string that is restricted to a maximum length of 512 characters, limited to Latin characters and numbers.",
+          "type": "string",
+          "pattern": "^[ -~]{1,512}$"
+        },
+        "LEIText": {
+          "description": "A 20-character, alpha-numeric code.",
+          "$comment": "A valid Legal Entity Identifier (LEI) is a unique, 20-character alphanumeric code with a correct checkdigit (ISO 17442) and an ACTIVE or current renewal status in the Global LEI Index.",
+          "type": "string",
+          "pattern": "^[0-9A-Z]{18}[0-9]{2}$"
+        },
+        "NaturalPersonNameTypeCode": {
+          "description": "A single value corresponding to the nature of name being adopted.",
+          "type": "string",
+          "oneOf": [
+            {
+              "description": "Alias name: A name other than the legal name by which a natural person is also known.",
+              "const": "ALIA"
+            },
+            {
+              "description": "Name at birth: The name given to a natural person at birth.",
+              "const": "BIRT"
+            },
+            {
+              "description": "Maiden name: The original name of a natural person who has changed their name after marriage.",
+              "const": "MAID"
+            },
+            {
+              "description": "Legal name: The name that identifies a natural person for legal, official or administrative purposes.",
+              "const": "LEGL"
+            },
+            {
+              "description": "Unspecified: A name by which a natural person may be known but which cannot otherwise be categorized or the category of which the sender is unable to determine.",
+              "const": "MISC"
+            }
+          ]
+        },
+        "LegalPersonNameTypeCode": {
+          "description": "A single value corresponding to the nature of name being specified for the legal person.",
+          "type": "string",
+          "oneOf": [
+            {
+              "description": "Legal name: Official name under which an organisation is registered.",
+              "const": "LEGL"
+            },
+            {
+              "description": "Short name: Specifies the short name of the organisation.",
+              "const": "SHRT"
+            },
+            {
+              "description": "Trading name: Name used by a business for commercial purposes, although its registered legal name, used for contracts and other formal situations, may be another.",
+              "const": "TRAD"
+            }
+          ]
+        },
+        "Date": {
+          "description": "A point in time, represented as a day within the calendar year. Compliant with ISO 8601 (YYYY-MM-DD).",
+          "type": "string",
+          "pattern": "^([0-9]{4})-([0-9]{2})-([0-9]{2})$"
+        },
+        "AddressTypeCode": {
+          "description": "Identifies the nature of the address.",
+          "type": "string",
+          "oneOf": [
+            {
+              "description": "Residential: Address is the home address.",
+              "const": "HOME"
+            },
+            {
+              "description": "Business: Address is the business address.",
+              "const": "BIZZ"
+            },
+            {
+              "description": "Geographic: Address is the unspecified physical (geographical) address suitable for identification of the natural or legal person.",
+              "const": "GEOG"
+            }
+          ]
+        },
+        "CountryCode": {
+          "description": "Two alphabetic characters representing an ISO-3166 Alpha-2 country, including the code 'XX' to represent 'an indicator for unknown States, other entities or organisations'",
+          "$comment": "C3 Country: The value used for the field country must be present on the ISO-3166-1 alpha-2 codes or the value XX.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "RegistrationAuthority": {
+          "description": "8-character code representing a legal entity registration authority (e.g. RA000099).",
+          "type": "string",
+          "pattern": "^RA([0-9]{6})$"
+        },
+        "NationalIdentifierTypeCode": {
+          "description": "Identifies the national identification type.",
+          "type": "string",
+          "oneOf": [
+            {
+              "description": "Alien registration number: Number assigned by a government agency to identify foreign nationals.",
+              "const": "ARNU"
+            },
+            {
+              "description": "Passport number: Number assigned by a passport authority.",
+              "const": "CCPT"
+            },
+            {
+              "description": "Registration authority identifier: Identifier of a legal entity as maintained by a registration authority.",
+              "const": "RAID"
+            },
+            {
+              "description": "Driver license number: Number assigned to a driver's license.",
+              "const": "DRLC"
+            },
+            {
+              "description": "Foreign investment identity number: Number assigned to a foreign investor (other than the alien number).",
+              "const": "FIIN"
+            },
+            {
+              "description": "Tax identification number: Number assigned by a tax authority to an entity.",
+              "const": "TXID"
+            },
+            {
+              "description": "Social security number: Number assigned by a social security agency.",
+              "const": "SOCS"
+            },
+            {
+              "description": "Identity card number: Number assigned by a national authority to an identity card.",
+              "const": "IDCD"
+            },
+            {
+              "description": "Legal entity identifier: Legal Entity Identifier (LEI) assigned in accordance with ISO 1744211.",
+              "const": "LEIX"
+            },
+            {
+              "description": "Unspecified: A national identifier which may be known but which cannot otherwise be categorized or the category of which the sender is unable to determine.",
+              "const": "MISC"
+            }
+          ]
+        },
+        "Number": {
+          "description": "Number represented as an integer, maximum 18 digits, no fractional part.",
+          "type": "integer",
+          "maximum": 999999999999999999,
+          "minimum": -999999999999999999
+        },
+        "TransliterationMethodCode": {
+          "description": "Identifies the national script from which transliteration to Latin script is applied.",
+          "type": "string",
+          "oneOf": [
+            {
+              "description": "Arabic (Arabic language): ISO 233-2:1993",
+              "const": "arab"
+            },
+            {
+              "description": "Arabic (Persian language): ISO 233-2:1999",
+              "const": "aran"
+            },
+            {
+              "description": "Armenian: ISO 9985:1996",
+              "const": "armn"
+            },
+            {
+              "description": "Cyrillic: ISO 9:1995",
+              "const": "cyrl"
+            },
+            {
+              "description": "Devanagari & related Indic: ISO 15919:2001",
+              "const": "deva"
+            },
+            {
+              "description": "Georgian: ISO 9984:1996",
+              "const": "geor"
+            },
+            {
+              "description": "Greek: ISO 843:1997",
+              "const": "grek"
+            },
+            {
+              "description": "Han (Hanzi, Kanji, Hanja): ISO 7098:2015",
+              "const": "hani"
+            },
+            {
+              "description": "Hebrew: ISO 259-2:1994",
+              "const": "hebr"
+            },
+            {
+              "description": "Kana: ISO 3602:1989",
+              "const": "kana"
+            },
+            {
+              "description": "Korean: Revised Romanization of Korean",
+              "const": "kore"
+            },
+            {
+              "description": "Thai: ISO 11940-2:2007",
+              "const": "thai"
+            },
+            {
+              "description": "Script other than those listed above",
+              "const": "othr"
+            }
+          ]
+        },
+        "PayloadVersionCode": {
+          "description": "The version of IVMS 101 to which the payload complies.",
+          "type": "string",
+          "oneOf": [
+            {
+              "description": "IVMS 101: Published May 2020",
+              "const": "101"
+            },
+            {
+              "description": "IVMS 101.2023: Published August 2023",
+              "const": "101.2023"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
