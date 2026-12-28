@@ -23,6 +23,7 @@
 - Use `any` instead of `interface{}`.
 - Do not use `errors.New` inside of functions, instead define errors as variables in an `errors.go` file and return the variable.
 - Update this file when project conventions change.
+- Use `strings.SplitSeq` instead of `strings.Split`
 
 ## Protocol Buffers
 
