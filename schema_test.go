@@ -30,7 +30,7 @@ func readBundle(t *testing.T) []byte {
 // schema, named by its identifier and an optional JSON pointer, such as
 // "address" or "naturalPerson#/properties/dateAndPlaceOfBirth". A definition
 // without an identifier is named by its pointer, such as
-// "#/$defs/IntermediaryVASP".
+// "#/$defs/IntermediaryVASP", and "#/" is the whole payload.
 func validateSchema(t *testing.T, definition string, v any) error {
 	t.Helper()
 
@@ -44,6 +44,9 @@ func validateSchema(t *testing.T, definition string, v any) error {
 		ref = definition
 	}
 	wrapper := &jsonschema.Schema{Schema: bundle.Schema, Ref: ref, Defs: bundle.Defs}
+	if definition == "#/" {
+		wrapper = &bundle
+	}
 	resolved, err := wrapper.Resolve(nil)
 	require.NoError(t, err, "the %s definition should resolve", definition)
 
