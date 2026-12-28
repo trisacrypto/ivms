@@ -1,10 +1,11 @@
 # IVMS
 
-The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development: the Go types and serialization are added in stages. This repository currently holds the module, the JSON schema, the test data, and the reference data for country and registration authority codes.
+The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development and is built in stages. It currently provides the Go types with JSON serialization, the protocol buffers, the reference data for country and registration authority codes, and the JSON schema with its test data. Validation and conversion between the Go types and the protocol buffers are not yet available.
 
 ## Contents
 
 - [Getting started](#getting-started)
+- [Go types and JSON](#go-types-and-json)
 - [JSON schema bundle](#json-schema-bundle)
 - [Protocol buffers](#protocol-buffers)
 - [Reference data](#reference-data)
@@ -24,7 +25,30 @@ Then import it in your code:
 import "go.trisa.dev/ivms"
 ```
 
-The package name is `ivms`. Until the data types land, the package gives you the country and registration authority lookups in [Reference data](#reference-data). To check IVMS 101 messages today, use the [JSON schema bundle](#json-schema-bundle) with a JSON Schema validator.
+The package name is `ivms`. To check that an IVMS 101 message is valid, use the [JSON schema bundle](#json-schema-bundle) with a JSON Schema validator.
+
+## Go types and JSON
+
+`IdentityPayload` is a whole IVMS 101.2023 message. Encode and decode it with `encoding/json`:
+
+```go
+var payload ivms.IdentityPayload
+if err := json.Unmarshal(message, &payload); err != nil {
+	return err
+}
+
+person := payload.Originator.OriginatorPersons[0].NaturalPerson
+```
+
+A `Person` holds either a `NaturalPerson` or a `LegalPerson`, so check which one is set before you use it. The example above assumes a natural person.
+
+The JSON field names come from the [JSON schema](#json-schema-bundle), which takes precedence where it differs from the protocol buffers. Decoding returns an error for:
+
+- a code that is not on its code list (`ErrUnknownCode`);
+- a date that is not a real day written as `YYYY-MM-DD` (`ErrInvalidDate`);
+- a person that is not exactly one of a natural or legal person (`ErrInvalidPerson`).
+
+Decoding does not otherwise validate a message. It ignores fields it does not know, matches field names without regard to case, and accepts missing required fields. Encoding does not validate either, apart from checking each `Person` and the year of each date.
 
 ## JSON schema bundle
 

@@ -2,8 +2,9 @@
 
 - A Go module, `go.trisa.dev/ivms`, that implements the IVMS 101.2023 (InterVASP Messaging Standard) data model for travel rule messages.
 - Language: Go 1.27+ (see `go.mod` for the exact version; CI uses the same version via `go-version-file`).
-- Layout: the root package `ivms` holds the public API. `testdata/` holds the IVMS 101.2023 schema bundle and examples. Protocol buffers and reference data are added in later stories.
+- Layout: the root package `ivms` holds the public API. `proto/ivms101/` holds the protocol buffer definitions and `pb/` the Go code generated from them. `data/` holds embedded reference data, refreshed by `internal/refresh`. `testdata/` holds the IVMS 101.2023 schema bundle, examples, and TRISA wire compatibility fixtures.
 - The JSON schema comes from `trisacrypto/ivms101`. Don't hand-edit files in `testdata/`; rebuild them as described in `testdata/README.md`.
+- The JSON schema (`testdata/ivms101.bundle.json`) overrides the protocol buffers. Where they disagree, or when in doubt, take field names, types, and cardinality in the Go structs from the schema, and handle the difference in the protocol buffer conversion.
 
 ## Commands
 

@@ -13,6 +13,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/http/cookiejar"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -30,6 +31,13 @@ const (
 	retrieved   = "# retrieved: "
 	userAgent   = "ivms-refresh (+https://github.com/trisacrypto/ivms)"
 )
+
+// fetchAttempts is the number of times a request is tried before giving up.
+const fetchAttempts = 4
+
+// retryDelay is the wait before the first retry; it doubles after each one. It
+// is a variable so that tests do not have to wait.
+var retryDelay = 2 * time.Second
 
 // utf8BOM is the byte order mark that starts the GLEIF CSV.
 var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
@@ -98,30 +106,61 @@ func run(ctx context.Context, landing, out string, now time.Time) error {
 }
 
 // fetch returns the body of a GET request to url, or an error for any status
-// other than 200 OK.
+// other than 200 OK. Failures that may be temporary are retried with a doubling
+// delay: a request that gets no complete response, a 429, or a 5xx status.
 func fetch(ctx context.Context, url string) ([]byte, error) {
+	delay := retryDelay
+	for attempt := 1; ; attempt++ {
+		body, temporary, err := fetchOnce(ctx, url)
+		if err == nil || !temporary || attempt == fetchAttempts {
+			return body, err
+		}
+
+		log.Printf("attempt %d of %d failed, retrying in %s: %s", attempt, fetchAttempts, delay, err)
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(delay):
+		}
+		delay *= 2
+	}
+}
+
+// fetchOnce makes a single request for [fetch], also reporting whether a
+// failure is worth retrying.
+//
+// The client keeps cookies while it follows redirects. GLEIF has several
+// servers, each redirecting to its own copy of a file, and uses a cookie to keep
+// a client on one of them. Without it the redirects bounce between servers until
+// the client gives up.
+func fetchOnce(ctx context.Context, url string) (body []byte, temporary bool, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, fmt.Errorf("could not build request for %s: %w", url, err)
+		return nil, false, fmt.Errorf("could not build request for %s: %w", url, err)
 	}
 	req.Header.Set("User-Agent", userAgent)
 
-	client := &http.Client{Timeout: 2 * time.Minute}
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		return nil, false, fmt.Errorf("could not create a cookie jar: %w", err)
+	}
+
+	client := &http.Client{Jar: jar, Timeout: 2 * time.Minute}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("could not fetch %s: %w", url, err)
+		return nil, true, fmt.Errorf("could not fetch %s: %w", url, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w %s from %s", ErrHTTPStatus, resp.Status, url)
+		temporary = resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError
+		return nil, temporary, fmt.Errorf("%w %s from %s", ErrHTTPStatus, resp.Status, url)
 	}
 
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("could not read %s: %w", url, err)
+	if body, err = io.ReadAll(resp.Body); err != nil {
+		return nil, true, fmt.Errorf("could not read %s: %w", url, err)
 	}
-	return body, nil
+	return body, false, nil
 }
 
 // findCSVLink returns the first link to a Registration Authorities CSV on the
