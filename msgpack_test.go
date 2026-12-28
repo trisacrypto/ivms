@@ -200,3 +200,18 @@ func TestMsgPackRejectsValues(t *testing.T) {
 		require.ErrorIs(t, err, ErrInvalidDate, "encoding a five digit year should fail")
 	})
 }
+
+func TestMsgPackFieldNames(t *testing.T) {
+	// A map with a required field, a field under the wrong case, and a field
+	// that no type has.
+	message := msgp.AppendMapHeader(nil, 3)
+	message = msgp.AppendString(msgp.AppendString(message, "country"), "US")
+	message = msgp.AppendString(msgp.AppendString(message, "TownName"), "Walnut")
+	message = msgp.AppendString(msgp.AppendString(message, "extra"), "ignored")
+
+	var address Address
+	_, err := address.UnmarshalMsg(message)
+
+	require.NoError(t, err, "unknown fields should be skipped")
+	require.Equal(t, Address{Country: "US"}, address, "field names should match exactly")
+}

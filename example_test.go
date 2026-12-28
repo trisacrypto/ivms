@@ -28,3 +28,28 @@ func Example() {
 	fmt.Println(person.Name.NameIdentifiers[0].PrimaryIdentifier)
 	// Output: Smith
 }
+
+// Example_msgPack sends a person through MsgPack.
+func Example_msgPack() {
+	person := Person{NaturalPerson: &NaturalPerson{
+		Name: NaturalPersonName{
+			NameIdentifiers: []NaturalPersonNameID{{
+				PrimaryIdentifier:  "Smith",
+				NameIdentifierType: NaturalPersonNameLegal,
+			}},
+		},
+	}}
+
+	message, err := person.MarshalMsg(nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var decoded Person
+	if _, err := decoded.UnmarshalMsg(message); err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println(decoded.NaturalPerson.Name.NameIdentifiers[0].PrimaryIdentifier)
+	// Output: Smith
+}

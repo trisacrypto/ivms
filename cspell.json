@@ -71,6 +71,7 @@
     "LEGL",
     "msgp",
     "Msgsize",
+    "omitempty",
     "othr",
     "rtnl",
     "SHRT",
@@ -82,6 +83,7 @@
     "trisacrypto",
     "unmarshal",
     "vasp",
+    "vmihailenco",
     "Xinli"
   ],
   "ignoreWords": [
