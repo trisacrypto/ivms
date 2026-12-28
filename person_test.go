@@ -1,0 +1,128 @@
+package ivms
+
+import (
+	"encoding/json"
+	"slices"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestPerson(t *testing.T) {
+	natural, legal := fullNaturalPerson(), fullLegalPerson()
+	accounts := []string{"10023909"}
+
+	testCases := []struct {
+		name   string
+		person Person
+	}{
+		{
+			name:   "natural person",
+			person: Person{NaturalPerson: &natural, AccountNumbers: accounts},
+		},
+		{
+			name:   "legal person",
+			person: Person{LegalPerson: &legal, AccountNumbers: accounts},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.NoError(t, validateSchema(t, "person", tc.person), "the person should pass the schema")
+
+			data, err := json.Marshal(tc.person)
+			require.NoError(t, err, "the person should marshal")
+
+			var decoded Person
+			require.NoError(t, json.Unmarshal(data, &decoded), "the person should decode")
+			require.Equal(t, tc.person, decoded, "decoding should restore the person")
+		})
+	}
+
+	// No single person can have every field set, so the names are checked
+	// across the two kinds.
+	t.Run("field names", func(t *testing.T) {
+		keys := append(jsonKeys(t, testCases[0].person), jsonKeys(t, testCases[1].person)...)
+		slices.Sort(keys)
+		require.ElementsMatch(t, []string{"naturalPerson", "legalPerson", "accountNumber"}, slices.Compact(keys), "the names should be the schema properties")
+	})
+
+	t.Run("omitted fields", func(t *testing.T) {
+		require.Equal(t, []string{"legalPerson"}, jsonKeys(t, Person{LegalPerson: &legal}), "unset fields should be omitted")
+	})
+}
+
+func TestPersonMarshalJSON(t *testing.T) {
+	invalid := map[string]Person{
+		"both":    {NaturalPerson: &NaturalPerson{}, LegalPerson: &LegalPerson{}},
+		"neither": {AccountNumbers: []string{"10023909"}},
+	}
+
+	for name, value := range invalid {
+		t.Run(name, func(t *testing.T) {
+			_, err := json.Marshal(value)
+			require.ErrorIs(t, err, ErrInvalidPerson, "the person should not marshal")
+
+			// The method also applies to a person inside another value.
+			_, err = json.Marshal([]*Person{&value})
+			require.ErrorIs(t, err, ErrInvalidPerson, "a nested person should not marshal")
+		})
+	}
+}
+
+func TestPersonUnmarshalJSON(t *testing.T) {
+	const legal = `{"legalPerson":{"name":{"nameIdentifier":[]}}}`
+
+	t.Run("replaces every field", func(t *testing.T) {
+		value := Person{NaturalPerson: &NaturalPerson{}, AccountNumbers: []string{"10023909"}}
+
+		require.NoError(t, json.Unmarshal([]byte(legal), &value), "a legal person should decode")
+
+		require.Nil(t, value.NaturalPerson, "the previous natural person should be removed")
+		require.NotNil(t, value.LegalPerson, "the legal person should be set")
+		require.Empty(t, value.AccountNumbers, "the previous accounts should be removed")
+	})
+
+	t.Run("null", func(t *testing.T) {
+		value := Person{LegalPerson: &LegalPerson{}}
+		require.NoError(t, json.Unmarshal([]byte(`null`), &value), "null should decode")
+		require.NotNil(t, value.LegalPerson, "null should not change the person")
+	})
+
+	t.Run("invalid", func(t *testing.T) {
+		testCases := []struct {
+			name  string
+			input string
+			err   error
+		}{
+			{
+				name:  "both",
+				input: `{"naturalPerson":{},"legalPerson":{}}`,
+				err:   ErrInvalidPerson,
+			},
+			{
+				name:  "neither",
+				input: `{"accountNumber":["10023909"]}`,
+				err:   ErrInvalidPerson,
+			},
+			{
+				name:  "null person",
+				input: `{"naturalPerson":null}`,
+				err:   ErrInvalidPerson,
+			},
+			{
+				name:  "unknown code inside",
+				input: `{"naturalPerson":{"name":{"nameIdentifier":[{"nameIdentifierType":"NOPE"}]}}}`,
+				err:   ErrUnknownCode,
+			},
+		}
+
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				value := Person{LegalPerson: &LegalPerson{}}
+				require.ErrorIs(t, json.Unmarshal([]byte(tc.input), &value), tc.err, "decoding %s should fail", tc.input)
+				require.Equal(t, Person{LegalPerson: &LegalPerson{}}, value, "a failed decode should not change the person")
+			})
+		}
+	})
+}

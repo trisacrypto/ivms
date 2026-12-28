@@ -10,4 +10,8 @@ var (
 	// ErrInvalidDate is returned for a date that is not a real calendar day in
 	// the YYYY-MM-DD format.
 	ErrInvalidDate = errors.New("invalid IVMS 101 date")
+
+	// ErrInvalidPerson is returned for a person that does not hold exactly one
+	// of a natural person or a legal person.
+	ErrInvalidPerson = errors.New("a person must be exactly one of a natural or legal person")
 )
