@@ -76,7 +76,8 @@
     "trisa",
     "trisacrypto",
     "unmarshal",
-    "vasp"
+    "vasp",
+    "Xinli"
   ],
   "ignoreWords": [
     "gofmt",
