@@ -125,3 +125,86 @@ func TestRunKeepsDateWhenUnchanged(t *testing.T) {
 	require.NoError(t, err, "the data file should still be readable")
 	require.Equal(t, string(written), string(unchanged), "a refresh with unchanged codes should leave the file byte for byte the same")
 }
+
+func TestFetch(t *testing.T) {
+	// Retries should not slow the tests down.
+	delay := retryDelay
+	retryDelay = time.Millisecond
+	t.Cleanup(func() { retryDelay = delay })
+
+	// Each request without the cookie is redirected again, as happens when GLEIF
+	// requests move between servers.
+	t.Run("keeps cookies across redirects", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, err := r.Cookie("server"); err != nil {
+				http.SetCookie(w, &http.Cookie{Name: "server", Value: "a", Path: "/"})
+				http.Redirect(w, r, "/file", http.StatusTemporaryRedirect)
+				return
+			}
+			fmt.Fprint(w, "content")
+		}))
+		defer srv.Close()
+
+		body, err := fetch(context.Background(), srv.URL+"/file")
+		require.NoError(t, err, "the redirect should end once the cookie is sent back")
+		require.Equal(t, "content", string(body), "the body should be returned")
+	})
+
+	testCases := []struct {
+		name     string
+		statuses []int
+		requests int
+		err      error
+	}{
+		{
+			name:     "recovers from temporary failures",
+			statuses: []int{http.StatusServiceUnavailable, http.StatusTooManyRequests, http.StatusOK},
+			requests: 3,
+		},
+		{
+			name:     "gives up after the last attempt",
+			statuses: []int{http.StatusBadGateway},
+			requests: fetchAttempts,
+			err:      ErrHTTPStatus,
+		},
+		{
+			name:     "does not retry a missing file",
+			statuses: []int{http.StatusNotFound},
+			requests: 1,
+			err:      ErrHTTPStatus,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			// The last status repeats for any further requests.
+			requests := 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.statuses[min(requests, len(tc.statuses)-1)])
+				requests++
+			}))
+			defer srv.Close()
+
+			_, err := fetch(context.Background(), srv.URL)
+
+			require.ErrorIs(t, err, tc.err, "the result of the fetch should match")
+			require.Equal(t, tc.requests, requests, "the number of requests should match")
+		})
+	}
+
+	t.Run("stops waiting when the context ends", func(t *testing.T) {
+		retryDelay = time.Hour
+		defer func() { retryDelay = time.Millisecond }()
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			cancel()
+		}))
+		defer srv.Close()
+
+		_, err := fetch(ctx, srv.URL)
+		require.ErrorIs(t, err, context.Canceled, "a canceled context should end the retries")
+	})
+}
