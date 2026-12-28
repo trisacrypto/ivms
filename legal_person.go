@@ -24,7 +24,7 @@ type LegalPerson struct {
 // LegalPersonName is every name by which a legal person is known.
 type LegalPersonName struct {
 	// Names and their types, in Latin characters.
-	NameIdentifiers []LegalPersonNameID `json:"nameIdentifier" msgpack:"nameIdentifier"`
+	NameIdentifiers []LegalPersonNameID `json:"nameIdentifier" msgpack:"nameIdentifier,allownil"`
 
 	// Names written in local characters.
 	LocalNameIdentifiers []LocalLegalPersonNameID `json:"localNameIdentifier,omitempty" msgpack:"localNameIdentifier,omitempty"`

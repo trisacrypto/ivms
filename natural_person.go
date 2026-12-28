@@ -24,7 +24,7 @@ type NaturalPerson struct {
 // NaturalPersonName is every name by which a natural person is identified.
 type NaturalPersonName struct {
 	// Full names, separated into primary and secondary identifiers.
-	NameIdentifiers []NaturalPersonNameID `json:"nameIdentifier" msgpack:"nameIdentifier"`
+	NameIdentifiers []NaturalPersonNameID `json:"nameIdentifier" msgpack:"nameIdentifier,allownil"`
 
 	// Full names written in local characters.
 	LocalNameIdentifiers []LocalNaturalPersonNameID `json:"localNameIdentifier,omitempty" msgpack:"localNameIdentifier,omitempty"`

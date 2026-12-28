@@ -1,11 +1,13 @@
 package ivms
 
 import (
+	"bytes"
 	"encoding/json"
 	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/tinylib/msgp/msgp"
 )
 
 func TestPerson(t *testing.T) {
@@ -124,5 +126,73 @@ func TestPersonUnmarshalJSON(t *testing.T) {
 				require.Equal(t, Person{LegalPerson: &LegalPerson{}}, value, "a failed decode should not change the person")
 			})
 		}
+	})
+}
+
+func TestPersonMsgPack(t *testing.T) {
+	natural, legal := fullNaturalPerson(), fullLegalPerson()
+
+	testCases := []struct {
+		name   string
+		person Person
+	}{
+		{
+			name:   "neither kind",
+			person: Person{AccountNumbers: []string{"10023909"}},
+		},
+		{
+			name:   "both kinds",
+			person: Person{NaturalPerson: &natural, LegalPerson: &legal},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := tc.person.MarshalMsg(nil)
+			require.ErrorIs(t, err, ErrInvalidPerson, "the person should not marshal")
+
+			err = msgp.Encode(&bytes.Buffer{}, tc.person)
+			require.ErrorIs(t, err, ErrInvalidPerson, "the person should not encode")
+
+			// Encode the fields without the check, to get an invalid message.
+			fields := person(tc.person)
+			message, err := fields.MarshalMsg(nil)
+			require.NoError(t, err, "the fields should marshal")
+
+			original := Person{NaturalPerson: &natural}
+			decoded := original
+
+			_, err = decoded.UnmarshalMsg(message)
+			require.ErrorIs(t, err, ErrInvalidPerson, "the message should not unmarshal")
+			require.Equal(t, original, decoded, "a failed unmarshal should not change the person")
+
+			err = msgp.Decode(bytes.NewReader(message), &decoded)
+			require.ErrorIs(t, err, ErrInvalidPerson, "the message should not decode")
+			require.Equal(t, original, decoded, "a failed decode should not change the person")
+		})
+	}
+
+	t.Run("nil", func(t *testing.T) {
+		original := Person{LegalPerson: &legal}
+		decoded := original
+		message := msgp.AppendNil(nil)
+
+		rest, err := decoded.UnmarshalMsg(message)
+		require.NoError(t, err, "a nil should unmarshal")
+		require.Empty(t, rest, "the nil should be read")
+		require.NoError(t, msgp.Decode(bytes.NewReader(message), &decoded), "a nil should decode")
+		require.Equal(t, original, decoded, "a nil should not change the person")
+	})
+
+	t.Run("replaces every field", func(t *testing.T) {
+		expected := Person{NaturalPerson: &natural}
+		message, err := expected.MarshalMsg(nil)
+		require.NoError(t, err, "the person should marshal")
+		decoded := Person{LegalPerson: &legal, AccountNumbers: []string{"10023909"}}
+
+		_, err = decoded.UnmarshalMsg(message)
+
+		require.NoError(t, err, "the message should unmarshal")
+		require.Equal(t, expected, decoded, "no earlier field should remain")
 	})
 }

@@ -27,14 +27,14 @@ type IdentityPayload struct {
 // originating VASP.
 type Originator struct {
 	// The persons who are the originator.
-	OriginatorPersons []Person `json:"originatorPerson" msgpack:"originatorPerson"`
+	OriginatorPersons []Person `json:"originatorPerson" msgpack:"originatorPerson,allownil"`
 }
 
 // Beneficiary is the person or legal arrangement identified by the originator as
 // the receiver of a transfer.
 type Beneficiary struct {
 	// The persons who are the beneficiary.
-	BeneficiaryPersons []Person `json:"beneficiaryPerson" msgpack:"beneficiaryPerson"`
+	BeneficiaryPersons []Person `json:"beneficiaryPerson" msgpack:"beneficiaryPerson,allownil"`
 }
 
 // OriginatingVASP wraps the VASP that initiates a transfer on behalf of the
