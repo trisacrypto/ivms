@@ -28,7 +28,9 @@ func readBundle(t *testing.T) []byte {
 
 // validateSchema checks the JSON encoding of v against one definition in the
 // schema, named by its identifier and an optional JSON pointer, such as
-// "address" or "naturalPerson#/properties/dateAndPlaceOfBirth".
+// "address" or "naturalPerson#/properties/dateAndPlaceOfBirth". A definition
+// without an identifier is named by its pointer, such as
+// "#/$defs/IntermediaryVASP".
 func validateSchema(t *testing.T, definition string, v any) error {
 	t.Helper()
 
@@ -37,7 +39,11 @@ func validateSchema(t *testing.T, definition string, v any) error {
 
 	// A definition cannot be loaded by its identifier alone, so wrap a reference
 	// to it in a schema that carries all of the definitions.
-	wrapper := &jsonschema.Schema{Schema: bundle.Schema, Ref: schemaBase + definition, Defs: bundle.Defs}
+	ref := schemaBase + definition
+	if strings.HasPrefix(definition, "#/$defs/") {
+		ref = definition
+	}
+	wrapper := &jsonschema.Schema{Schema: bundle.Schema, Ref: ref, Defs: bundle.Defs}
 	resolved, err := wrapper.Resolve(nil)
 	require.NoError(t, err, "the %s definition should resolve", definition)
 
@@ -50,17 +56,21 @@ func validateSchema(t *testing.T, definition string, v any) error {
 }
 
 // schemaFields returns the property names and the required property names of a
-// definition, named as for [validateSchema].
+// definition, named as for [validateSchema]. A definition starting with "#/" is
+// a pointer from the root of the schema instead.
 func schemaFields(t *testing.T, definition string) (properties, required []string) {
 	t.Helper()
 
-	var bundle struct {
-		Defs map[string]any `json:"$defs"`
-	}
+	var bundle map[string]any
 	require.NoError(t, json.Unmarshal(readBundle(t), &bundle), "the schema bundle should parse")
 
 	id, pointer, _ := strings.Cut(definition, "#/")
-	node := bundle.Defs[schemaBase+id]
+	node := any(bundle)
+	if id != "" {
+		defs, ok := bundle["$defs"].(map[string]any)
+		require.True(t, ok, "the schema bundle should have definitions")
+		node = defs[schemaBase+id]
+	}
 	if pointer != "" {
 		for part := range strings.SplitSeq(pointer, "/") {
 			object, ok := node.(map[string]any)
@@ -75,8 +85,8 @@ func schemaFields(t *testing.T, definition string) (properties, required []strin
 	fields, ok := object["properties"].(map[string]any)
 	require.True(t, ok, "the %s definition should have properties", definition)
 
-	names, ok := object["required"].([]any)
-	require.True(t, ok, "the %s definition should require some properties", definition)
+	// Some definitions require nothing.
+	names, _ := object["required"].([]any)
 	for _, name := range names {
 		required = append(required, name.(string))
 	}
