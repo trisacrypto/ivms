@@ -73,8 +73,20 @@ jobs:
             exit 1
           fi
 
+      - name: Generate MsgPack Code
+        run: go generate -run msgp .
+
+      - name: Check MsgPack Code Is Current
+        run: |
+          if [ -n "$(git status --porcelain -- msgp_gen.go)" ]; then
+            git --no-pager diff -- msgp_gen.go
+            git status --porcelain -- msgp_gen.go
+            echo "Generated code in msgp_gen.go is out of date. Run go generate -run msgp . and commit the result." >&2
+            exit 1
+          fi
+
       - name: Refresh Reference Data
-        run: go generate .
+        run: go generate -run refresh .
 
       - name: Check Reference Data Is Current
         run: |

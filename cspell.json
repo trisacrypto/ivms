@@ -8,6 +8,7 @@
     "data/**",
     "go.mod",
     "go.sum",
+    "msgp_gen.go",
     "pb/*.pb.go",
     "proto/ivms101/**",
     "testdata/**"
@@ -46,6 +47,7 @@
   ],
   "words": [
     "ALIA",
+    "allownil",
     "aran",
     "armn",
     "ARNU",
@@ -67,16 +69,21 @@
     "ivmsvalidator",
     "kore",
     "LEGL",
+    "msgp",
+    "Msgsize",
+    "omitempty",
     "othr",
     "rtnl",
     "SHRT",
     "slugified",
     "SOCS",
     "subtests",
+    "tinylib",
     "trisa",
     "trisacrypto",
     "unmarshal",
     "vasp",
+    "vmihailenco",
     "Xinli"
   ],
   "ignoreWords": [

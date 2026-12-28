@@ -80,3 +80,37 @@ func TestPayloadSchema(t *testing.T) {
 		require.Error(t, validateSchema(t, "#/", IdentityPayload{}), "an empty payload should be invalid")
 	})
 }
+
+// TestPayloadMsgPackRoundTrip sends payloads through MsgPack and checks that
+// nothing is lost, so that the JSON of the result matches the original.
+func TestPayloadMsgPackRoundTrip(t *testing.T) {
+	// The examples have no dates, so a payload with every field set is added.
+	full, err := json.Marshal(fullIdentityPayload())
+	require.NoError(t, err, "the full payload should marshal")
+	messages := map[string][]byte{"every field": full}
+
+	for _, name := range []string{"business_example_001.json", "business_example_002.json"} {
+		data, err := os.ReadFile(filepath.Join("testdata", "examples", name))
+		require.NoError(t, err, "the example should be readable")
+		messages[name] = data
+	}
+
+	for name, message := range messages {
+		t.Run(name, func(t *testing.T) {
+			var payload IdentityPayload
+			require.NoError(t, json.Unmarshal(message, &payload), "the message should decode")
+
+			packed, err := payload.MarshalMsg(nil)
+			require.NoError(t, err, "the payload should marshal as MsgPack")
+
+			var unpacked IdentityPayload
+			_, err = unpacked.UnmarshalMsg(packed)
+			require.NoError(t, err, "the MsgPack should unmarshal")
+			require.Equal(t, payload, unpacked, "MsgPack should preserve the payload")
+
+			encoded, err := json.Marshal(unpacked)
+			require.NoError(t, err, "the payload should encode as JSON")
+			require.JSONEq(t, string(message), string(encoded), "the JSON should match the original")
+		})
+	}
+}
