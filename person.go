@@ -10,14 +10,14 @@ import (
 // decoding any other combination returns [ErrInvalidPerson].
 type Person struct {
 	// An individual, set only if there is no legal person.
-	NaturalPerson *NaturalPerson `json:"naturalPerson,omitempty"`
+	NaturalPerson *NaturalPerson `json:"naturalPerson,omitempty" msgpack:"naturalPerson,omitempty"`
 
 	// An entity that is not an individual, set only if there is no natural person.
-	LegalPerson *LegalPerson `json:"legalPerson,omitempty"`
+	LegalPerson *LegalPerson `json:"legalPerson,omitempty" msgpack:"legalPerson,omitempty"`
 
 	// The identifiers of the accounts used to process the transaction.
 	// They are case sensitive.
-	AccountNumbers []string `json:"accountNumber,omitempty"`
+	AccountNumbers []string `json:"accountNumber,omitempty" msgpack:"accountNumber,omitempty"`
 }
 
 // person has the fields of [Person] without its JSON methods, so that they can
