@@ -4,8 +4,9 @@
   "language": "en",
   "ignorePaths": [
     ".git/**",
-    "go.mod",
     "cspell.json",
+    "data/**",
+    "go.mod",
     "go.sum",
     "pb/*.pb.go",
     "proto/ivms101/**",
@@ -44,8 +45,10 @@
     }
   ],
   "words": [
+    "GLEIF",
     "ivms",
     "ivmsvalidator",
+    "rtnl",
     "slugified",
     "subtests",
     "trisa",

@@ -1,12 +1,13 @@
 # IVMS
 
-The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development: the Go types, serialization, and reference data are added in stages, and this repository currently holds the module, the JSON schema, and the test data.
+The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development: the Go types and serialization are added in stages. This repository currently holds the module, the JSON schema, the test data, and the reference data for country and registration authority codes.
 
 ## Contents
 
 - [Getting started](#getting-started)
 - [JSON schema bundle](#json-schema-bundle)
 - [Protocol buffers](#protocol-buffers)
+- [Reference data](#reference-data)
 - [Contributing](#contributing)
 
 ## Getting started
@@ -23,7 +24,7 @@ Then import it in your code:
 import "go.trisa.dev/ivms"
 ```
 
-The package name is `ivms`. Until the data types land, importing the module gives you the package documentation only. To check IVMS 101 messages today, use the [JSON schema bundle](#json-schema-bundle) with a JSON Schema validator.
+The package name is `ivms`. Until the data types land, the package gives you the country and registration authority lookups in [Reference data](#reference-data). To check IVMS 101 messages today, use the [JSON schema bundle](#json-schema-bundle) with a JSON Schema validator.
 
 ## JSON schema bundle
 
@@ -56,6 +57,21 @@ go generate ./pb/
 ```
 
 This needs `protoc` 37.1 and `protoc-gen-go` v1.36.12 on your `PATH`. CI regenerates the code and fails if the committed files in `pb` differ.
+
+## Reference data
+
+Two IVMS 101.2023 constraints check values against external code lists that the JSON schema cannot express:
+
+- **Country codes (C3):** `ValidCountryCode` checks an ISO 3166-1 alpha-2 code, and `ValidCountryCodeOrXX` also accepts the unknown-country code `XX`, which `countryOfIssue` and `countryOfResidence` allow. The codes come from the [`go.rtnl.ai/x/country`](https://pkg.go.dev/go.rtnl.ai/x/country) package. Checks are case sensitive, so `us` is not valid.
+- **Registration authorities (C10):** `ValidRegistrationAuthority` checks a code such as `RA000553` against the [GLEIF Registration Authorities List](https://www.gleif.org/en/about-lei/code-lists/gleif-registration-authorities-list). The list is embedded in [`data/gleif-ra.txt`](data/gleif-ra.txt).
+
+To refresh the GLEIF list, run this from the root of the repository. It needs network access:
+
+```
+go generate .
+```
+
+The command downloads the current release, records its source URL and retrieval date in the file, and rewrites the file only when the codes or the source change. Commit the changed file in its own pull request. CI runs the same command and fails when `data/` changes, so the committed list stays current.
 
 ## Contributing
 

@@ -73,6 +73,18 @@ jobs:
             exit 1
           fi
 
+      - name: Refresh Reference Data
+        run: go generate .
+
+      - name: Check Reference Data Is Current
+        run: |
+          if [ -n "$(git status --porcelain -- data)" ]; then
+            git --no-pager diff -- data
+            git status --porcelain -- data
+            echo "Reference data in data/ is out of date with the GLEIF Registration Authorities List. Run go generate . and commit the result." >&2
+            exit 1
+          fi
+
   tests:
     name: Go Test
     needs: generated
