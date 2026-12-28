@@ -11,6 +11,7 @@
 - Lint & format: `staticcheck ./...` and `gofmt -s -w .`
 - Build: `go build ./...`
 - Generate protocol buffer code: `go generate ./pb/`, which needs `protoc` 37.1 and `protoc-gen-go` v1.36.12 on `PATH`.
+- Refresh the GLEIF Registration Authorities list: `go generate .`, which needs network access. Commit the changed `data/gleif-ra.txt`; CI fails if it is out of date.
 - Tidy modules: `go mod tidy`
 - Spellcheck: `cspell`, or `npx cspell <files>` to check only the files you changed.
 - Vulnerability scan: `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`
