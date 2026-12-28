@@ -82,6 +82,7 @@
     "gofmt",
     "govulncheck",
     "honnef",
+    "jsonschema",
     "protoc",
     "protojson",
     "protoreflect",
