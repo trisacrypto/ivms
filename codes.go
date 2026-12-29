@@ -3,13 +3,16 @@ package ivms
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"go.trisa.dev/ivms/pb"
 )
 
 // The code lists of IVMS 101.2023. Each is a string type whose values are the
 // codes used on the wire. Decoding rejects a value that is not on the list,
-// including an empty string and a code with the wrong case.
+// including an empty string and a code with the wrong case. For input that is
+// less exact, the Parse functions accept a code in any case, with or without the
+// prefix of its protocol buffer name.
 
 //===========================================================================
 // Natural Person Name Type
@@ -62,6 +65,13 @@ func (c *NaturalPersonNameTypeCode) UnmarshalText(text []byte) error {
 	return unmarshalCode(c, text, naturalPersonNameTypeCodes)
 }
 
+// ParseNaturalPersonNameTypeCode returns the code that s names, ignoring case. s
+// may be the code itself or its protocol buffer name. It returns
+// [ErrUnknownCode] for any other value.
+func ParseNaturalPersonNameTypeCode(s string) (NaturalPersonNameTypeCode, error) {
+	return matchCode(s, "NATURAL_PERSON_NAME_TYPE_CODE_", naturalPersonNameTypeCodes)
+}
+
 //===========================================================================
 // Legal Person Name Type
 //===========================================================================
@@ -101,6 +111,13 @@ func (c *LegalPersonNameTypeCode) UnmarshalText(text []byte) error {
 	return unmarshalCode(c, text, legalPersonNameTypeCodes)
 }
 
+// ParseLegalPersonNameTypeCode returns the code that s names, ignoring case. s
+// may be the code itself or its protocol buffer name. It returns
+// [ErrUnknownCode] for any other value.
+func ParseLegalPersonNameTypeCode(s string) (LegalPersonNameTypeCode, error) {
+	return matchCode(s, "LEGAL_PERSON_NAME_TYPE_CODE_", legalPersonNameTypeCodes)
+}
+
 //===========================================================================
 // Address Type
 //===========================================================================
@@ -137,6 +154,13 @@ var addressTypeEnums = map[AddressTypeCode]pb.AddressTypeCode{
 // UnmarshalText decodes a code, returning [ErrUnknownCode] if it is not valid.
 func (c *AddressTypeCode) UnmarshalText(text []byte) error {
 	return unmarshalCode(c, text, addressTypeCodes)
+}
+
+// ParseAddressTypeCode returns the code that s names, ignoring case. s
+// may be the code itself or its protocol buffer name. It returns
+// [ErrUnknownCode] for any other value.
+func ParseAddressTypeCode(s string) (AddressTypeCode, error) {
+	return matchCode(s, "ADDRESS_TYPE_CODE_", addressTypeCodes)
 }
 
 //===========================================================================
@@ -216,6 +240,13 @@ var nationalIdentifierTypeEnums = map[NationalIdentifierTypeCode]pb.NationalIden
 // UnmarshalText decodes a code, returning [ErrUnknownCode] if it is not valid.
 func (c *NationalIdentifierTypeCode) UnmarshalText(text []byte) error {
 	return unmarshalCode(c, text, nationalIdentifierTypeCodes)
+}
+
+// ParseNationalIdentifierTypeCode returns the code that s names, ignoring case. s
+// may be the code itself or its protocol buffer name. It returns
+// [ErrUnknownCode] for any other value.
+func ParseNationalIdentifierTypeCode(s string) (NationalIdentifierTypeCode, error) {
+	return matchCode(s, "NATIONAL_IDENTIFIER_TYPE_CODE_", nationalIdentifierTypeCodes)
 }
 
 //===========================================================================
@@ -307,6 +338,13 @@ func (c *TransliterationMethodCode) UnmarshalText(text []byte) error {
 	return unmarshalCode(c, text, transliterationMethodCodes)
 }
 
+// ParseTransliterationMethodCode returns the code that s names, ignoring case. s
+// may be the code itself or its protocol buffer name. It returns
+// [ErrUnknownCode] for any other value.
+func ParseTransliterationMethodCode(s string) (TransliterationMethodCode, error) {
+	return matchCode(s, "TRANSLITERATION_METHOD_CODE_", transliterationMethodCodes)
+}
+
 //===========================================================================
 // Payload Version
 //===========================================================================
@@ -353,4 +391,16 @@ func unmarshalCode[T ~string](dst *T, text []byte, codes []T) error {
 
 	*dst = code
 	return nil
+}
+
+// matchCode returns the code that text names, ignoring case and the prefix of
+// its protocol buffer name.
+func matchCode[T ~string](text, prefix string, codes []T) (T, error) {
+	name := strings.TrimPrefix(strings.ToUpper(text), prefix)
+	for _, code := range codes {
+		if strings.EqualFold(name, string(code)) {
+			return code, nil
+		}
+	}
+	return "", fmt.Errorf("%w: %q is not a %T", ErrUnknownCode, text, T(""))
 }

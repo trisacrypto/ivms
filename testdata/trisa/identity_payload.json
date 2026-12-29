@@ -1,0 +1,153 @@
+{
+	"originator": {
+		"originatorPersons": [{
+			"naturalPerson": {
+				"name": {
+					"nameIdentifier": [{
+							"primaryIdentifier": "Howard",
+							"secondaryIdentifier": "Jane",
+							"nameIdentifierType": "LEGL"
+						},
+						{
+							"primaryIdentifier": "Price",
+							"secondaryIdentifier": "Jane",
+							"nameIdentifierType": "MAID"
+						}
+					]
+				},
+				"geographicAddress": [{
+					"addressType": "HOME",
+					"streetName": "Greystone Street",
+					"buildingNumber": "28",
+					"postCode": "38017",
+					"townName": "Collierville",
+					"countrySubDivision": "TN",
+					"country": "US"
+				}],
+				"nationalIdentification": {
+					"nationalIdentifier": "112502920",
+					"nationalIdentifierType": "SOCS",
+					"countryOfIssue": "US",
+					"registrationAuthority": "RA777777"
+				},
+				"customerIdentification": "2642",
+				"dateAndPlaceOfBirth": {
+					"dateOfBirth": "1992-10-04",
+					"placeOfBirth": "West Islip, NY"
+				},
+				"countryOfResidence": "US"
+			}
+		}],
+		"accountNumber": [
+			"14HmBSwec8XrcWge9Zi1ZngNia64u3Wd2v"
+		]
+	},
+	"beneficiary": {
+		"beneficiaryPersons": [{
+			"naturalPerson": {
+				"name": {
+					"nameIdentifier": [{
+							"primaryIdentifier": "Clark",
+							"secondaryIdentifier": "Lawrence",
+							"nameIdentifierType": "LEGL"
+						},
+						{
+							"primaryIdentifier": "Clark",
+							"secondaryIdentifier": "Larry",
+							"nameIdentifierType": "ALIA"
+						}
+					]
+				},
+				"geographicAddress": [{
+					"addressType": "HOME",
+					"streetName": "Watling St",
+					"buildingNumber": "249",
+					"postCode": "WD7 7AL",
+					"townName": "Radlett",
+					"country": "GB"
+				}],
+				"nationalIdentification": {
+					"nationalIdentifier": "319560446",
+					"nationalIdentifierType": "DRLC",
+					"countryOfIssue": "GB",
+					"registrationAuthority": "RA777777"
+				},
+				"customerIdentification": "5610",
+				"dateAndPlaceOfBirth": {
+					"dateOfBirth": "1986-12-13",
+					"placeOfBirth": "Leeds, United Kingdom"
+				},
+				"countryOfResidence": "GB"
+			}
+		}],
+		"accountNumber": [
+			"14WU745djqecaJ1gmtWQGeMCFim1W5MNp3"
+		]
+	},
+	"originatingVASP": {
+		"originatingVASP": {
+			"legalPerson": {
+				"name": {
+					"nameIdentifier": [{
+							"legalPersonName": "AliceCoin, Inc.",
+							"legalPersonNameIdentifierType": "LEGL"
+						},
+						{
+							"legalPersonName": "Alice VASP",
+							"legalPersonNameIdentifierType": "SHRT"
+						},
+						{
+							"legalPersonName": "AliceCoin",
+							"legalPersonNameIdentifierType": "TRAD"
+						}
+					]
+				},
+				"geographicAddress": [{
+					"addressType": "BIZZ",
+					"streetName": "Roosevelt Place",
+					"buildingNumber": "23",
+					"postCode": "02151",
+					"townName": "Boston",
+					"countrySubDivision": "MA",
+					"country": "US"
+				}],
+				"nationalIdentification": {
+					"nationalIdentifier": "506700T7Z685VUOZL877",
+					"nationalIdentifierType": "LEIX"
+				},
+				"countryOfRegistration": "US"
+			}
+		}
+	},
+	"beneficiaryVASP": {
+		"beneficiaryVASP": {
+			"legalPerson": {
+				"name": {
+					"nameIdentifier": [{
+							"legalPersonName": "Bob's Discount VASP, PLC",
+							"legalPersonNameIdentifierType": "LEGL"
+						},
+						{
+							"legalPersonName": "Bob VASP",
+							"legalPersonNameIdentifierType": "SHRT"
+						}
+					]
+				},
+				"geographicAddress": [{
+					"addressType": "BIZZ",
+					"streetName": "Grimsby Road",
+					"buildingNumber": "762",
+					"postCode": "OX8 U89",
+					"townName": "Oxford",
+					"country": "GB"
+				}],
+				"nationalIdentification": {
+					"nationalIdentifier": "213800AQUAUP6I215N33",
+					"nationalIdentifierType": "TXID",
+					"registrationAuthority": "RA777777"
+				},
+				"countryOfRegistration": "GB"
+			}
+		}
+	}
+}

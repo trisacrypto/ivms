@@ -7,11 +7,12 @@ import "encoding"
 // tinylib/msgp into msgp_gen.go, using the msgpack struct tags. The directives
 // below make the generated code encode the code lists and [Date] as strings and
 // check them when decoding. The methods of [Person] are written by hand in
-// person.go. The validation errors are not part of a payload, so they have none.
+// person.go. The validation errors and the types that load legacy JSON are not part
+// of a payload, so they have none.
 
 //go:generate go tool msgp -file . -o msgp_gen.go -tests=false -unexported
 
-//msgp:ignore Date Person FieldError Rule ValidationErrors validation
+//msgp:ignore Date Person FieldError Rule ValidationErrors validation legacyShape legacyValue
 //msgp:shim Date as:string using:formatDate/parseDate mode:convert
 //msgp:shim NaturalPersonNameTypeCode as:string using:formatCode/parseCode[NaturalPersonNameTypeCode] mode:convert
 //msgp:shim LegalPersonNameTypeCode as:string using:formatCode/parseCode[LegalPersonNameTypeCode] mode:convert

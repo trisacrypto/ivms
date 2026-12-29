@@ -1,6 +1,6 @@
 # IVMS
 
-The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development and is built in stages. It currently provides the Go types with JSON and MsgPack serialization, validation against the JSON schema and the IVMS 101.2023 constraints C1–C12, the protocol buffers and conversion to and from them, the reference data for country and registration authority codes, and the JSON schema with its test data.
+The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development and is built in stages. It currently provides the Go types with JSON and MsgPack serialization, validation against the JSON schema and the IVMS 101.2023 constraints C1–C12, the protocol buffers and conversion to and from them, storage in SQL databases, loading of data written by TRISA's `pkg/ivms101`, the reference data for country and registration authority codes, and the JSON schema with its test data.
 
 ## Contents
 
@@ -9,6 +9,9 @@ The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](http
 - [Validation](#validation)
 - [MsgPack](#msgpack)
 - [Converting to protocol buffers](#converting-to-protocol-buffers)
+- [Names and codes](#names-and-codes)
+- [Storing in a database](#storing-in-a-database)
+- [Migrating from TRISA](#migrating-from-trisa)
 - [Benchmarks](#benchmarks)
 - [JSON schema bundle](#json-schema-bundle)
 - [Protocol buffers](#protocol-buffers)
@@ -174,6 +177,35 @@ The protocol buffers predate IVMS 101.2023 in places, so some values move:
 A node that reads account numbers only from `Originator` and `Beneficiary`, or only `customer_number`, will not see those values in messages written by this package.
 
 Empty parts are left unset. A VASP with nothing in it is read as `nil`, and a `Person` with neither kind converts to an empty message, though it cannot be encoded as JSON or MsgPack. Conversion does not otherwise validate a message, or correct values such as a country name where a code belongs.
+
+## Names and codes
+
+`Names` returns every name of a natural or legal person: the main names, then the local ones, then the phonetic ones. A natural person's name is the secondary identifier followed by the primary identifier, whatever the locale. `Person` wraps either kind of person in a `Person`.
+
+For input that is less exact than a message, such as a form or a spreadsheet, the `Parse` functions accept a code in any case:
+
+```go
+code, err := ivms.ParseAddressTypeCode("home") // ivms.AddressTypeHome
+```
+
+## Storing in a database
+
+`IdentityPayload`, `Person`, `NaturalPerson`, `LegalPerson`, and `Address` implement `sql.Scanner` and `driver.Valuer`, so you can use them as query arguments and scan destinations:
+
+```go
+if _, err := db.ExecContext(ctx, "INSERT INTO records (payload) VALUES (?)", payload); err != nil {
+	return err
+}
+
+var stored ivms.IdentityPayload
+err := db.QueryRowContext(ctx, "SELECT payload FROM records").Scan(&stored)
+```
+
+They are stored as JSON bytes. A nil pointer is stored as `NULL`, and scanning `NULL` clears the value. Storing does not validate, and scanning uses the same lenient loading as [`UnmarshalLegacyJSON`](MIGRATION.md#loading-stored-data), which replaces some values, such as a `MISC` address type.
+
+## Migrating from TRISA
+
+To move from `github.com/trisacrypto/trisa/pkg/ivms101`, follow the [migration guide](MIGRATION.md). Don't decode stored `trisa` JSON with `json.Unmarshal`: it returns no error and loses the originator and beneficiary. Use `UnmarshalLegacyJSON` or `Scan`.
 
 ## Benchmarks
 

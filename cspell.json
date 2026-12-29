@@ -57,6 +57,7 @@
     "datatypes",
     "descriptorpb",
     "DRLC",
+    "Errorf",
     "FIIN",
     "geor",
     "GLEIF",
@@ -86,6 +87,7 @@
     "trisacrypto",
     "unmarshal",
     "vasp",
+    "vasps",
     "vmihailenco",
     "Xinli"
   ],

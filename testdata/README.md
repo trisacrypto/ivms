@@ -31,9 +31,14 @@ Don't edit these files by hand. To update them:
 
 ## TRISA fixtures
 
-`trisa/` holds an identity payload made by the current `trisa/pkg/ivms101` types, so that the generated code in `pb` can be tested for wire compatibility with TRISA nodes. They are not copies of the IVMS 101.2023 schema data, and they must not be updated to match a schema change.
+`trisa/` holds data made by the current `trisa/pkg/ivms101` types. The identity payload in `identity_payload.pb.json` and `identity_payload.bin` is there so that the generated code in `pb` can be tested for wire compatibility with TRISA nodes. They are not copies of the IVMS 101.2023 schema data, and they must not be updated to match a schema change.
 
 - `identity_payload.pb.json` is copied from `trisa/pkg/ivms101/testdata/identity_payload.pb.json` at commit `dbfd1ae113d8b56aec086225340f360c434a08e3`.
 - `identity_payload.bin` is the binary encoding of that JSON, made with TRISA's own types. It was built by a small scratch program outside both repositories that calls `protojson.Unmarshal` into `ivms101.IdentityPayload` and then `proto.Marshal`, at the same commit.
 
 To regenerate the binary fixture, rebuild it from the same TRISA commit with that program, and update the commit in this file.
+
+The other JSON files in `trisa/` are copied unchanged from `trisa/pkg/ivms101/testdata/` at the same commit, to test that `UnmarshalLegacyJSON` loads data written by TRISA's types:
+
+- `identity_payload.json` and `identity_payload_alt.json` hold one payload, written with the usual keys and with other accepted keys.
+- `natural_person.json`, `legal_person.json`, `address.json`, `person_natural_person.json`, and `person_legal_person.json` each hold one value of that type.

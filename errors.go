@@ -3,8 +3,8 @@ package ivms
 import "errors"
 
 var (
-	// ErrUnknownCode is returned when decoding a value that is not on an IVMS
-	// 101.2023 code list.
+	// ErrUnknownCode is returned when decoding or parsing a value that is not on
+	// an IVMS 101.2023 code list.
 	ErrUnknownCode = errors.New("unknown IVMS 101 code")
 
 	// ErrInvalidDate is returned for a date that is not a real calendar day in
@@ -15,8 +15,8 @@ var (
 	// of a natural person or a legal person.
 	ErrInvalidPerson = errors.New("a person must be exactly one of a natural or legal person")
 
-	// ErrConflictingValues is returned when converting a message that gives more
-	// than one value for a field that holds one.
+	// ErrConflictingValues is returned when converting a message or loading
+	// legacy JSON that gives more than one value for a field that holds one.
 	ErrConflictingValues = errors.New("conflicting IVMS 101 values")
 
 	// ErrNoPerson is returned when converting a message that has account numbers
@@ -77,4 +77,7 @@ var (
 	// ErrInvalidAddress is reported for an address that does not have exactly one
 	// of the forms that IVMS 101 accepts.
 	ErrInvalidAddress = errors.New("invalid IVMS 101 address")
+
+	// ErrScanType is returned when scanning a database value that is not bytes, text, or NULL.
+	ErrScanType = errors.New("cannot scan this type as IVMS 101 JSON")
 )

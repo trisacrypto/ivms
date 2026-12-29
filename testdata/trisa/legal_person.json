@@ -1,0 +1,30 @@
+{
+    "name": {
+        "nameIdentifier": [
+            {
+                "legalPersonName": "Bob's Discount VASP, PLC",
+                "legalPersonNameIdentifierType": "LEGL"
+            },
+            {
+                "legalPersonName": "Bob VASP",
+                "legalPersonNameIdentifierType": "SHRT"
+            }
+        ]
+    },
+    "geographicAddress": [
+        {
+            "addressType": "BIZZ",
+            "buildingNumber": "762",
+            "streetName": "Grimsby Road",
+            "townName": "Oxford",
+            "postCode": "OX8 U89",
+            "country": "GB"
+        }
+    ],
+    "customerNumber": "abc1234",
+    "nationalIdentification": {
+        "nationalIdentifier": "283100RWUNF913WOJT02",
+        "nationalIdentifierType": "LEIX"
+    },
+    "countryOfRegistration": "GB"
+}
