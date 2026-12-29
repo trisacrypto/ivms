@@ -17,6 +17,30 @@ type Validator interface {
 	Validate() error
 }
 
+// Every payload type is a [Validator].
+var (
+	_ Validator = IdentityPayload{}
+	_ Validator = Originator{}
+	_ Validator = Beneficiary{}
+	_ Validator = OriginatingVASP{}
+	_ Validator = BeneficiaryVASP{}
+	_ Validator = IntermediaryVASP{}
+	_ Validator = TransferPath{}
+	_ Validator = PayloadMetadata{}
+	_ Validator = Person{}
+	_ Validator = NaturalPerson{}
+	_ Validator = NaturalPersonName{}
+	_ Validator = NaturalPersonNameID{}
+	_ Validator = LocalNaturalPersonNameID{}
+	_ Validator = LegalPerson{}
+	_ Validator = LegalPersonName{}
+	_ Validator = LegalPersonNameID{}
+	_ Validator = LocalLegalPersonNameID{}
+	_ Validator = Address{}
+	_ Validator = NationalIdentification{}
+	_ Validator = DateAndPlaceOfBirth{}
+)
+
 //===========================================================================
 // Rules
 //===========================================================================
