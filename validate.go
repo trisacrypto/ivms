@@ -87,6 +87,10 @@ const (
 	// RuleC2 is DateInPast: a date of birth must be before the current date.
 	RuleC2 Rule = "C2"
 
+	// RuleC3 is ValidCountry: a country code must be assigned by ISO 3166-1. Some
+	// fields also accept XX, for an unknown country.
+	RuleC3 Rule = "C3"
+
 	// RuleC4 is OriginatorInformationLegalPerson: a legal person originator
 	// needs an address or an identification.
 	RuleC4 Rule = "C4"
@@ -118,6 +122,7 @@ var ruleErrors = map[Rule]error{
 	RuleOneOf:       ErrInvalidPerson,
 	RuleC1:          ErrOriginatorInformation,
 	RuleC2:          ErrDateNotPast,
+	RuleC3:          ErrUnknownCountry,
 	RuleC4:          ErrOriginatorInformation,
 	RuleC5:          ErrNoLegalName,
 	RuleC6:          ErrNoLegalName,
@@ -212,12 +217,17 @@ func (v *validation) localText(path, value string, limit int) {
 	}
 }
 
-// countryCode checks the format of the CountryCode type. It does not check that
-// the code is assigned to a country.
-func (v *validation) countryCode(path, value string) {
+// countryCode checks the format of the CountryCode type and then the C3
+// constraint, that valid accepts the code. The field decides which codes those
+// are, with [ValidCountryCode] or [ValidCountryCodeOrXX].
+func (v *validation) countryCode(path, value string, valid func(string) bool) {
 	isUpper := func(c byte) bool { return c >= 'A' && c <= 'Z' }
-	if value != "" && (len(value) != 2 || !isUpper(value[0]) || !isUpper(value[1])) {
+	switch {
+	case value == "":
+	case len(value) != 2 || !isUpper(value[0]) || !isUpper(value[1]):
 		v.fail(path, RulePattern, "must be two uppercase letters")
+	case !valid(value):
+		v.fail(path, RuleC3, "%q is not a country code", value)
 	}
 }
 

@@ -52,6 +52,9 @@ var (
 	// information that IVMS 101 requires to identify them.
 	ErrOriginatorInformation = errors.New("not enough information to identify the originator")
 
+	// ErrUnknownCountry is reported for a country code that no country has.
+	ErrUnknownCountry = errors.New("unknown IVMS 101 country code")
+
 	// ErrDateNotPast is reported for a date that must be in the past and is not.
 	ErrDateNotPast = errors.New("IVMS 101 date is not in the past")
 

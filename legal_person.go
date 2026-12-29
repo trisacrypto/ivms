@@ -74,7 +74,7 @@ func (p LegalPerson) Validate() error {
 	if p.NationalIdentification != nil {
 		v.nested("nationalIdentification", p.NationalIdentification)
 	}
-	v.countryCode("countryOfRegistration", p.CountryOfRegistration)
+	v.countryCode("countryOfRegistration", p.CountryOfRegistration, ValidCountryCodeOrXX)
 	return v.err()
 }
 

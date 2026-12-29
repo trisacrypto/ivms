@@ -87,7 +87,7 @@ func (p NaturalPerson) Validate() error {
 	if p.DateAndPlaceOfBirth != nil {
 		v.nested("dateAndPlaceOfBirth", p.DateAndPlaceOfBirth)
 	}
-	v.countryCode("countryOfResidence", p.CountryOfResidence)
+	v.countryCode("countryOfResidence", p.CountryOfResidence, ValidCountryCodeOrXX)
 	return v.err()
 }
 

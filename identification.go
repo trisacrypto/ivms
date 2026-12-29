@@ -37,8 +37,8 @@ type DateAndPlaceOfBirth struct {
 //===========================================================================
 
 // Validate checks the identification against the schema, returning
-// [ValidationErrors] if it is not valid. The country and the registration
-// authority only have to have the format of their codes.
+// [ValidationErrors] if it is not valid. The registration authority only has to
+// have the format of its code.
 func (n NationalIdentification) Validate() error {
 	var v validation
 	v.required("nationalIdentifierType", n.NationalIdentifierType != "")
@@ -46,7 +46,7 @@ func (n NationalIdentification) Validate() error {
 
 	v.required("nationalIdentifier", n.NationalIdentifier != "")
 	v.text("nationalIdentifier", n.NationalIdentifier, 35)
-	v.countryCode("countryOfIssue", n.CountryOfIssue)
+	v.countryCode("countryOfIssue", n.CountryOfIssue, ValidCountryCodeOrXX)
 
 	if n.RegistrationAuthority != "" && !isRegistrationAuthorityFormat(n.RegistrationAuthority) {
 		v.fail("registrationAuthority", RulePattern, `must be "RA" followed by six digits`)
