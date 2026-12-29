@@ -9,8 +9,8 @@ const unknownCountry = "XX"
 // ValidCountryCode reports whether code is an ISO 3166-1 alpha-2 country code.
 // The check is case sensitive: the code must be two uppercase letters, so "us"
 // is not valid. The unknown-country code "XX" is not accepted here; use
-// ValidCountryCodeOrXX for fields that allow it, such as countryOfIssue and
-// countryOfResidence.
+// ValidCountryCodeOrXX for fields that allow it: countryOfIssue,
+// countryOfResidence, and countryOfRegistration.
 func ValidCountryCode(code string) bool {
 	_, err := country.Alpha2(code)
 	return err == nil
@@ -18,7 +18,7 @@ func ValidCountryCode(code string) bool {
 
 // ValidCountryCodeOrXX reports whether code is an ISO 3166-1 alpha-2 country
 // code or the unknown-country code "XX". It is the check for fields that allow
-// XX, such as countryOfIssue and countryOfResidence.
+// XX: countryOfIssue, countryOfResidence, and countryOfRegistration.
 func ValidCountryCodeOrXX(code string) bool {
 	return code == unknownCountry || ValidCountryCode(code)
 }

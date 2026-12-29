@@ -1,6 +1,6 @@
 # IVMS
 
-The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development and is built in stages. It currently provides the Go types with JSON and MsgPack serialization, validation against the rules of the JSON schema, the protocol buffers and conversion to and from them, the reference data for country and registration authority codes, and the JSON schema with its test data. Some IVMS 101.2023 constraints are [not checked yet](#validation).
+The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development and is built in stages. It currently provides the Go types with JSON and MsgPack serialization, validation against the JSON schema and the IVMS 101.2023 constraints C1–C12, the protocol buffers and conversion to and from them, the reference data for country and registration authority codes, and the JSON schema with its test data.
 
 ## Contents
 
@@ -77,17 +77,40 @@ Every failure is reported, not only the first. Each one has:
 
 Use `errors.Is` to test for a kind of failure, such as `ivms.ErrRequired` or `ivms.ErrTooLong`.
 
-`Validate` checks what the keywords of the [JSON schema](#json-schema-bundle) state: required values, text formats and lengths, code lists, list sizes and repeated items, and that a person is exactly one kind. It also checks these constraints, which the schema states in part:
+`Validate` checks what the keywords of the [JSON schema](#json-schema-bundle) state: required values, text formats and lengths, code lists, list sizes and repeated items, and that a person is exactly one kind.
 
-| Code | Requirement |
-|---|---|
-| C1 | A natural person originator has an address, a customer or national identification, or a date and place of birth |
-| C4 | A legal person originator has an address, or a customer or national identification |
-| C8 | An address has either address lines, or a street name with a building name or number, but not both |
+### Constraints
 
-C1 and C4 apply only to originators, so `Originator.Validate` checks them and `Person.Validate` does not.
+`Validate` also checks the numbered constraints of IVMS 101.2023. The schema describes most of them only in its comments, so a message can pass the schema and still fail `Validate`.
 
-**Not checked yet:** the constraints that the schema only describes in its comments. These are C2 (date of birth in the past), C3 (assigned country codes, and where `XX` is allowed), the `GEOG` address type in C4, C5 and C6 (a legal name), C7 and C9 (national identifiers of legal persons), C10 (registration authorities on the GLEIF list), C11 (valid LEI), and C12 (sequence of intermediaries). A country such as `ZZ` therefore passes for now.
+| Code | Requirement | Error |
+|---|---|---|
+| C1 | A natural person originator has an address, a customer or national identification, or a date and place of birth | `ErrOriginatorInformation` |
+| C2 | A date of birth is before the current date in UTC | `ErrDateNotPast` |
+| C3 | A country code is assigned by ISO 3166-1. `countryOfIssue`, `countryOfResidence`, and `countryOfRegistration` also accept `XX`, for an unknown country | `ErrUnknownCountry` |
+| C4 | A legal person originator has a `GEOG` address, or a customer or national identification | `ErrOriginatorInformation` |
+| C5 | A legal person has a name of type `LEGL` in `nameIdentifier` | `ErrNoLegalName` |
+| C6 | A natural person has a name of type `LEGL` in `nameIdentifier` | `ErrNoLegalName` |
+| C7 | A legal person's national identifier has type `RAID`, `MISC`, `LEIX`, or `TXID` | `ErrLegalPersonIdentification` |
+| C8 | An address has either address lines, or a street name with a building name or number, but not both | `ErrInvalidAddress` |
+| C9 | A legal person's national identifier has no `countryOfIssue`. It has a `registrationAuthority` unless its type is `LEIX`, which must not have one | `ErrLegalPersonIdentification` |
+| C10 | A registration authority is on the [GLEIF list](#reference-data) | `ErrUnknownAuthority` |
+| C11 | A legal person's `LEIX` identifier is a valid LEI | `ErrInvalidLEI` |
+| C12 | The `sequence` numbers of a transfer path run from zero with no gaps or repeats, in any order | `ErrInvalidSequence` |
+
+Each constraint has a `Rule`, such as `ivms.RuleC2`. Some share an error, so compare the `Rule` of a failure to tell them apart:
+
+```go
+for _, failure := range failures {
+	if failure.Rule == ivms.RuleC9 {
+		// ...
+	}
+}
+```
+
+C1 and C4 apply only to originators, so `Originator.Validate` checks them and `Person.Validate` does not. C7, C9, and C11 apply to every legal person, including VASPs, but not to a `NationalIdentification` validated on its own.
+
+C11 is checked by [`github.com/trisacrypto/lei`](https://github.com/trisacrypto/lei), which verifies the length, characters, and check digits. It does not yet require the last two characters to be digits, and it does not look up whether the LEI is active in the Global LEI Index.
 
 Because decoding cannot tell an empty optional value from a missing one, `Validate` accepts a message with `"secondaryIdentifier": ""`, which the schema rejects. Encoding the payload again leaves the empty value out.
 
@@ -206,10 +229,10 @@ This needs `protoc` 37.1 and `protoc-gen-go` v1.36.12 on your `PATH`. CI regener
 
 ## Reference data
 
-Two IVMS 101.2023 constraints check values against external code lists that the JSON schema cannot express. `Validate` does not apply them yet, so call these functions yourself:
+`Validate` uses two external code lists for the constraints that the JSON schema cannot express. You can also check a single value yourself:
 
-- **Country codes (C3):** `ValidCountryCode` checks an ISO 3166-1 alpha-2 code, and `ValidCountryCodeOrXX` also accepts the unknown-country code `XX`, which `countryOfIssue` and `countryOfResidence` allow. The codes come from the [`go.rtnl.ai/x/country`](https://pkg.go.dev/go.rtnl.ai/x/country) package. Checks are case sensitive, so `us` is not valid.
-- **Registration authorities (C10):** `ValidRegistrationAuthority` checks a code such as `RA000553` against the [GLEIF Registration Authorities List](https://www.gleif.org/en/about-lei/code-lists/gleif-registration-authorities-list). The list is embedded in [`data/gleif-ra.txt`](data/gleif-ra.txt).
+- **Country codes (C3):** `ValidCountryCode` checks an ISO 3166-1 alpha-2 code, and `ValidCountryCodeOrXX` also accepts the unknown-country code `XX`. The codes come from the [`go.rtnl.ai/x/country`](https://pkg.go.dev/go.rtnl.ai/x/country) package. Checks are case sensitive, so `us` is not valid.
+- **Registration authorities (C10):** `ValidRegistrationAuthority` checks a code such as `RA000553` against the [GLEIF Registration Authorities List](https://www.gleif.org/en/about-lei/code-lists/gleif-registration-authorities-list). The list is embedded in [`data/gleif-ra.txt`](data/gleif-ra.txt), so an authority that GLEIF adds later fails validation until you upgrade to a release that has it.
 
 To refresh the GLEIF list, run this from the root of the repository. It needs network access:
 
