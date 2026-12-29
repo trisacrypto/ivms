@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/trisacrypto/lei"
 	"go.trisa.dev/ivms/pb"
 )
 
@@ -90,7 +91,7 @@ var legalIdentifierTypes = []NationalIdentifierTypeCode{
 }
 
 // legalIdentification checks the national identification of a legal person,
-// which are the C7 and C9 constraints.
+// which are the C7, C9, and C11 constraints.
 func (v *validation) legalIdentification(path string, id NationalIdentification) {
 	if id.CountryOfIssue != "" {
 		v.fail(joinPath(path, "countryOfIssue"), RuleC9, "a legal person cannot have a country of issue")
@@ -105,6 +106,13 @@ func (v *validation) legalIdentification(path string, id NationalIdentification)
 
 	if !slices.Contains(legalIdentifierTypes, kind) {
 		v.fail(joinPath(path, "nationalIdentifierType"), RuleC7, "%q cannot identify a legal person", kind)
+	}
+
+	// A missing identifier is reported by its own check.
+	if kind == NationalIdentifierLEI && id.NationalIdentifier != "" {
+		if err := lei.LEI(id.NationalIdentifier).Check(); err != nil {
+			v.fail(joinPath(path, "nationalIdentifier"), RuleC11, "is not a valid LEI: %s", err)
+		}
 	}
 
 	authority := joinPath(path, "registrationAuthority")

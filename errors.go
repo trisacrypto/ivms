@@ -70,6 +70,9 @@ var (
 	// a legal person may not have.
 	ErrLegalPersonIdentification = errors.New("invalid national identification of an IVMS 101 legal person")
 
+	// ErrInvalidLEI is reported for a Legal Entity Identifier that is not valid.
+	ErrInvalidLEI = errors.New("invalid IVMS 101 legal entity identifier")
+
 	// ErrInvalidAddress is reported for an address that does not have exactly one
 	// of the forms that IVMS 101 accepts.
 	ErrInvalidAddress = errors.New("invalid IVMS 101 address")

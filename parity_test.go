@@ -101,7 +101,7 @@ func TestValidateSchemaParity(t *testing.T) {
 	require.NotZero(t, invalid, "some changes should make a payload invalid")
 	require.Subset(t, slices.Collect(maps.Keys(broken)), []Rule{
 		RuleRequired, RulePattern, RuleMinItems, RuleMaxItems, RuleUniqueItems, RuleOneOf, RuleC1, RuleC2, RuleC3,
-		RuleC4, RuleC5, RuleC6, RuleC7, RuleC8, RuleC9, RuleC10,
+		RuleC4, RuleC5, RuleC6, RuleC7, RuleC8, RuleC9, RuleC10, RuleC11,
 	}, "the changes should reach the rules that a JSON message can break")
 }
 
@@ -265,6 +265,7 @@ var mutations = map[string]func(any) (any, bool){
 	"many items":              changeList(manyItems),
 	"keep only names":         keepOnly("name"),
 	"future birth":            replaceMember("dateOfBirth", "1984-02-29", "9999-12-31"),
+	"LEI type":                replaceMember("nationalIdentifierType", "RAID", "LEIX"),
 	"unlisted authority":      replaceMember("registrationAuthority", "RA000553", "RA000000"),
 	"natural identifier type": replaceMember("nationalIdentifierType", "RAID", "CCPT"),
 	"unassigned code":         replaceString("ZZ"),

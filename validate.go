@@ -119,6 +119,10 @@ const (
 	// RuleC10 is RegistrationAuthority: a registration authority must be on the
 	// GLEIF Registration Authorities List.
 	RuleC10 Rule = "C10"
+
+	// RuleC11 is ValidLEI: the national identifier of a legal person that is an
+	// LEI must have 20 characters with the check digits of ISO 17442.
+	RuleC11 Rule = "C11"
 )
 
 // ruleErrors maps each rule to the error that [errors.Is] matches for it.
@@ -143,6 +147,7 @@ var ruleErrors = map[Rule]error{
 	RuleC8:          ErrInvalidAddress,
 	RuleC9:          ErrLegalPersonIdentification,
 	RuleC10:         ErrUnknownAuthority,
+	RuleC11:         ErrInvalidLEI,
 }
 
 //===========================================================================

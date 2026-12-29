@@ -38,6 +38,7 @@ func TestExamplesRoundTrip(t *testing.T) {
 			require.NoError(t, err, "the payload should encode")
 			require.JSONEq(t, string(data), string(encoded), "encoding should preserve the message")
 			require.NoError(t, validateSchema(t, "#/", payload), "the payload should pass the schema")
+			require.NoError(t, payload.Validate(), "the payload should meet every constraint")
 		})
 	}
 
