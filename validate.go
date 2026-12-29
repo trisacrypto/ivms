@@ -123,6 +123,10 @@ const (
 	// RuleC11 is ValidLEI: the national identifier of a legal person that is an
 	// LEI must have 20 characters with the check digits of ISO 17442.
 	RuleC11 Rule = "C11"
+
+	// RuleC12 is sequentialIntegrity: the sequence numbers of a transfer path
+	// start at zero and have no gaps.
+	RuleC12 Rule = "C12"
 )
 
 // ruleErrors maps each rule to the error that [errors.Is] matches for it.
@@ -148,6 +152,7 @@ var ruleErrors = map[Rule]error{
 	RuleC9:          ErrLegalPersonIdentification,
 	RuleC10:         ErrUnknownAuthority,
 	RuleC11:         ErrInvalidLEI,
+	RuleC12:         ErrInvalidSequence,
 }
 
 //===========================================================================

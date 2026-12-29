@@ -24,7 +24,8 @@ var (
 	ErrNoPerson = errors.New("no person holds the account numbers")
 
 	// ErrInvalidSequence is returned when converting an intermediary VASP whose
-	// sequence cannot be represented.
+	// sequence cannot be represented, and reported for a transfer path whose
+	// sequence numbers are not in order from zero.
 	ErrInvalidSequence = errors.New("invalid intermediary VASP sequence")
 
 	// ErrRequired is reported when a required value is not set.

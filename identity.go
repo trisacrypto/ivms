@@ -197,11 +197,31 @@ func (i IntermediaryVASP) Validate() error {
 }
 
 // Validate checks the transfer path against the schema, returning
-// [ValidationErrors] if it is not valid.
+// [ValidationErrors] if it is not valid. The sequence numbers must run from zero
+// without gaps, but the intermediaries may be listed in any order.
 func (t TransferPath) Validate() error {
 	var v validation
 	v.items("transferPath", t.TransferPath)
+	v.sequence("transferPath", t.TransferPath)
 	return v.err()
+}
+
+// sequence checks that the sequence numbers of a transfer path are each of the
+// numbers from zero, which is the C12 constraint. A gap leaves some number past
+// the end of the list, or repeated.
+func (v *validation) sequence(path string, list []IntermediaryVASP) {
+	seen := make(map[int64]bool, len(list))
+	for i, item := range list {
+		field := joinPath(indexPath(path, i), "sequence")
+		switch n := item.Sequence; {
+		case n < 0 || n >= int64(len(list)):
+			v.fail(field, RuleC12, "%d is not from 0 to %d", n, len(list)-1)
+		case seen[n]:
+			v.fail(field, RuleC12, "%d is used more than once", n)
+		default:
+			seen[n] = true
+		}
+	}
 }
 
 // Validate checks the metadata against the schema, returning [ValidationErrors]
