@@ -86,6 +86,124 @@ type PayloadMetadata struct {
 }
 
 //===========================================================================
+// Validation
+//===========================================================================
+
+// Validate checks the payload against the schema, returning [ValidationErrors]
+// if it is not valid.
+func (p IdentityPayload) Validate() error {
+	var v validation
+	v.nested("originator", p.Originator)
+	v.nested("beneficiary", p.Beneficiary)
+	if p.OriginatingVASP != nil {
+		v.nested("originatingVASP", p.OriginatingVASP)
+	}
+	if p.BeneficiaryVASP != nil {
+		v.nested("beneficiaryVASP", p.BeneficiaryVASP)
+	}
+	if p.TransferPath != nil {
+		v.nested("transferPath", p.TransferPath)
+	}
+	v.nested("payloadMetadata", p.PayloadMetadata)
+	return v.err()
+}
+
+// Validate checks the originator against the schema, returning
+// [ValidationErrors] if it is not valid. It applies the requirements that only
+// originators have, which [Person.Validate] does not.
+func (o Originator) Validate() error {
+	var v validation
+	if len(o.OriginatorPersons) == 0 {
+		v.fail("originatorPerson", RuleMinItems, "needs at least one person")
+	}
+	v.items("originatorPerson", o.OriginatorPersons)
+	for i, person := range o.OriginatorPersons {
+		v.originatorInformation(indexPath("originatorPerson", i), person)
+	}
+	return v.err()
+}
+
+// originatorInformation checks that there is enough information to identify an
+// originator, which are the C1 and C4 constraints.
+func (v *validation) originatorInformation(path string, person Person) {
+	if p := person.NaturalPerson; p != nil {
+		if len(p.GeographicAddresses) == 0 && p.CustomerIdentification == "" &&
+			p.NationalIdentification == nil && p.DateAndPlaceOfBirth == nil {
+			v.fail(joinPath(path, "naturalPerson"), RuleC1,
+				"an originator needs an address, a customer or national identification, or a date and place of birth")
+		}
+	}
+
+	if p := person.LegalPerson; p != nil {
+		if len(p.GeographicAddresses) == 0 && p.CustomerIdentification == "" && p.NationalIdentification == nil {
+			v.fail(joinPath(path, "legalPerson"), RuleC4,
+				"an originator needs an address, or a customer or national identification")
+		}
+	}
+}
+
+// Validate checks the beneficiary against the schema, returning
+// [ValidationErrors] if it is not valid.
+func (b Beneficiary) Validate() error {
+	var v validation
+	if len(b.BeneficiaryPersons) == 0 {
+		v.fail("beneficiaryPerson", RuleMinItems, "needs at least one person")
+	}
+	v.items("beneficiaryPerson", b.BeneficiaryPersons)
+	return v.err()
+}
+
+// Validate checks the originating VASP against the schema, returning
+// [ValidationErrors] if it is not valid.
+func (o OriginatingVASP) Validate() error {
+	var v validation
+	v.nested("originatingVASP", o.OriginatingVASP)
+	return v.err()
+}
+
+// Validate checks the beneficiary VASP against the schema, returning
+// [ValidationErrors] if it is not valid.
+func (b BeneficiaryVASP) Validate() error {
+	var v validation
+	v.nested("beneficiaryVASP", b.BeneficiaryVASP)
+	return v.err()
+}
+
+// maxSequence is the largest value of the Number schema type, which has at most
+// 18 digits. The smallest is its negation.
+const maxSequence = 999_999_999_999_999_999
+
+// Validate checks the intermediary VASP against the schema, returning
+// [ValidationErrors] if it is not valid. It does not check the place of the VASP
+// among the others in a [TransferPath].
+func (i IntermediaryVASP) Validate() error {
+	var v validation
+	v.nested("intermediaryVASP", i.IntermediaryVASP)
+	if i.Sequence < -maxSequence || i.Sequence > maxSequence {
+		v.fail("sequence", RuleRange, "has more than 18 digits")
+	}
+	return v.err()
+}
+
+// Validate checks the transfer path against the schema, returning
+// [ValidationErrors] if it is not valid.
+func (t TransferPath) Validate() error {
+	var v validation
+	v.items("transferPath", t.TransferPath)
+	return v.err()
+}
+
+// Validate checks the metadata against the schema, returning [ValidationErrors]
+// if it is not valid.
+func (m PayloadMetadata) Validate() error {
+	var v validation
+	v.code("transliterationMethod", m.TransliterationMethod, transliterationMethodCodes)
+	v.required("payloadVersion", m.PayloadVersion != "")
+	v.code("payloadVersion", m.PayloadVersion, payloadVersionCodes)
+	return v.err()
+}
+
+//===========================================================================
 // Protocol Buffers
 //===========================================================================
 
@@ -110,13 +228,13 @@ func (p IdentityPayload) Proto() (*pb.IdentityPayload, error) {
 		}
 	}
 
-	if p.OriginatingVASP != nil && !p.OriginatingVASP.OriginatingVASP.isEmpty() {
+	if p.OriginatingVASP != nil && !p.OriginatingVASP.OriginatingVASP.IsZero() {
 		if msg.OriginatingVasp, err = p.OriginatingVASP.Proto(); err != nil {
 			return nil, fmt.Errorf("originatingVASP: %w", err)
 		}
 	}
 
-	if p.BeneficiaryVASP != nil && !p.BeneficiaryVASP.BeneficiaryVASP.isEmpty() {
+	if p.BeneficiaryVASP != nil && !p.BeneficiaryVASP.BeneficiaryVASP.IsZero() {
 		if msg.BeneficiaryVasp, err = p.BeneficiaryVASP.Proto(); err != nil {
 			return nil, fmt.Errorf("beneficiaryVASP: %w", err)
 		}
@@ -155,7 +273,7 @@ func (p *IdentityPayload) FromProto(msg *pb.IdentityPayload) error {
 	if err != nil {
 		return err
 	}
-	if originating != nil && !originating.OriginatingVASP.isEmpty() {
+	if originating != nil && !originating.OriginatingVASP.IsZero() {
 		decoded.OriginatingVASP = originating
 	}
 
@@ -163,7 +281,7 @@ func (p *IdentityPayload) FromProto(msg *pb.IdentityPayload) error {
 	if err != nil {
 		return err
 	}
-	if beneficiary != nil && !beneficiary.BeneficiaryVASP.isEmpty() {
+	if beneficiary != nil && !beneficiary.BeneficiaryVASP.IsZero() {
 		decoded.BeneficiaryVASP = beneficiary
 	}
 
@@ -327,7 +445,7 @@ func (v *BeneficiaryVASP) FromProto(msg *pb.BeneficiaryVasp) error {
 // vaspToProto converts the person of a VASP, leaving it unset if there is
 // nothing in it.
 func vaspToProto(field string, person Person) (*pb.Person, error) {
-	if person.isEmpty() {
+	if person.IsZero() {
 		return nil, nil
 	}
 

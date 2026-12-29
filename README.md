@@ -1,11 +1,12 @@
 # IVMS
 
-The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development and is built in stages. It currently provides the Go types with JSON and MsgPack serialization, the protocol buffers and conversion to and from them, the reference data for country and registration authority codes, and the JSON schema with its test data. Validation is not yet available.
+The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development and is built in stages. It currently provides the Go types with JSON and MsgPack serialization, validation against the rules of the JSON schema, the protocol buffers and conversion to and from them, the reference data for country and registration authority codes, and the JSON schema with its test data. Some IVMS 101.2023 constraints are [not checked yet](#validation).
 
 ## Contents
 
 - [Getting started](#getting-started)
 - [Go types and JSON](#go-types-and-json)
+- [Validation](#validation)
 - [MsgPack](#msgpack)
 - [Converting to protocol buffers](#converting-to-protocol-buffers)
 - [Benchmarks](#benchmarks)
@@ -28,7 +29,7 @@ Then import it in your code:
 import "go.trisa.dev/ivms"
 ```
 
-The package name is `ivms`. To check that an IVMS 101 message is valid, use the [JSON schema bundle](#json-schema-bundle) with a JSON Schema validator.
+The package name is `ivms`.
 
 ## Go types and JSON
 
@@ -52,6 +53,43 @@ The JSON field names come from the [JSON schema](#json-schema-bundle), which tak
 - a person that is not exactly one of a natural or legal person (`ErrInvalidPerson`).
 
 Decoding does not otherwise validate a message. It ignores fields it does not know, matches field names without regard to case, and accepts missing required fields. Encoding does not validate either, apart from checking each `Person` and the year of each date.
+
+## Validation
+
+Call `Validate` to check a payload, or any part of one, after you decode or build it:
+
+```go
+if err := payload.Validate(); err != nil {
+	if failures, ok := errors.AsType[ivms.ValidationErrors](err); ok {
+		for _, failure := range failures {
+			fmt.Println(failure.Path, failure.Rule, failure.Message)
+		}
+	}
+	return err
+}
+```
+
+Every failure is reported, not only the first. Each one has:
+
+- the path to the value, using the JSON schema names, such as `originator.originatorPerson[0].naturalPerson.name.nameIdentifier[1].primaryIdentifier`;
+- the rule it broke: a JSON schema keyword such as `required` or `maxLength`, or a constraint code such as `C1`;
+- a message.
+
+Use `errors.Is` to test for a kind of failure, such as `ivms.ErrRequired` or `ivms.ErrTooLong`.
+
+`Validate` checks what the keywords of the [JSON schema](#json-schema-bundle) state: required values, text formats and lengths, code lists, list sizes and repeated items, and that a person is exactly one kind. It also checks these constraints, which the schema states in part:
+
+| Code | Requirement |
+|---|---|
+| C1 | A natural person originator has an address, a customer or national identification, or a date and place of birth |
+| C4 | A legal person originator has an address, or a customer or national identification |
+| C8 | An address has either address lines, or a street name with a building name or number, but not both |
+
+C1 and C4 apply only to originators, so `Originator.Validate` checks them and `Person.Validate` does not.
+
+**Not checked yet:** the constraints that the schema only describes in its comments. These are C2 (date of birth in the past), C3 (assigned country codes, and where `XX` is allowed), the `GEOG` address type in C4, C5 and C6 (a legal name), C7 and C9 (national identifiers of legal persons), C10 (registration authorities on the GLEIF list), C11 (valid LEI), and C12 (sequence of intermediaries). A country such as `ZZ` therefore passes for now.
+
+Because decoding cannot tell an empty optional value from a missing one, `Validate` accepts a message with `"secondaryIdentifier": ""`, which the schema rejects. Encoding the payload again leaves the empty value out.
 
 ## MsgPack
 
@@ -168,7 +206,7 @@ This needs `protoc` 37.1 and `protoc-gen-go` v1.36.12 on your `PATH`. CI regener
 
 ## Reference data
 
-Two IVMS 101.2023 constraints check values against external code lists that the JSON schema cannot express:
+Two IVMS 101.2023 constraints check values against external code lists that the JSON schema cannot express. `Validate` does not apply them yet, so call these functions yourself:
 
 - **Country codes (C3):** `ValidCountryCode` checks an ISO 3166-1 alpha-2 code, and `ValidCountryCodeOrXX` also accepts the unknown-country code `XX`, which `countryOfIssue` and `countryOfResidence` allow. The codes come from the [`go.rtnl.ai/x/country`](https://pkg.go.dev/go.rtnl.ai/x/country) package. Checks are case sensitive, so `us` is not valid.
 - **Registration authorities (C10):** `ValidRegistrationAuthority` checks a code such as `RA000553` against the [GLEIF Registration Authorities List](https://www.gleif.org/en/about-lei/code-lists/gleif-registration-authorities-list). The list is embedded in [`data/gleif-ra.txt`](data/gleif-ra.txt).

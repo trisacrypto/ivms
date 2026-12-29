@@ -2,6 +2,7 @@ package ivms
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 )
@@ -77,4 +78,24 @@ func Example_protobuf() {
 
 	fmt.Println(decoded.NaturalPerson.Name.NameIdentifiers[0].PrimaryIdentifier)
 	// Output: Smith
+}
+
+// Example_validate reports everything that is wrong with an originator.
+func Example_validate() {
+	originator := Originator{OriginatorPersons: []Person{{NaturalPerson: &NaturalPerson{
+		Name: NaturalPersonName{
+			NameIdentifiers: []NaturalPersonNameID{{NameIdentifierType: NaturalPersonNameLegal}},
+		},
+		CountryOfResidence: "France",
+	}}}}
+
+	if failures, ok := errors.AsType[ValidationErrors](originator.Validate()); ok {
+		for _, failure := range failures {
+			fmt.Println(failure)
+		}
+	}
+	// Output:
+	// originatorPerson[0].naturalPerson.name.nameIdentifier[0].primaryIdentifier: is required (required)
+	// originatorPerson[0].naturalPerson.countryOfResidence: must be two uppercase letters (pattern)
+	// originatorPerson[0].naturalPerson: an originator needs an address, a customer or national identification, or a date and place of birth (C1)
 }

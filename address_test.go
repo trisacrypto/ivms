@@ -1,6 +1,9 @@
 package ivms
 
 import (
+	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -100,4 +103,130 @@ func TestAddressProto(t *testing.T) {
 		require.ErrorIs(t, got.FromProto(&pb.Address{}), ErrUnknownCode, "the unset type has no code")
 		require.Equal(t, native, got, "the address should be unchanged on an error")
 	})
+}
+
+func TestAddressValidate(t *testing.T) {
+	// A street address. Cases with address lines remove the street.
+	valid := func() Address {
+		return Address{
+			AddressType:    AddressTypeHome,
+			StreetName:     "Potential Street",
+			BuildingNumber: "24",
+			Country:        "US",
+		}
+	}
+	useLines := func(a *Address, lines ...string) {
+		a.StreetName, a.BuildingNumber, a.AddressLine = "", "", lines
+	}
+	numbered := func(count int) (lines []string) {
+		for i := range count {
+			lines = append(lines, "line "+strconv.Itoa(i))
+		}
+		return lines
+	}
+
+	cases := []validationCase[Address]{
+		{name: "street with a building number"},
+		{
+			name:   "street with a building name",
+			change: func(a *Address) { a.BuildingNumber, a.BuildingName = "", "Weathering Views" },
+		},
+		{
+			name:   "seven address lines",
+			change: func(a *Address) { useLines(a, numbered(7)...) },
+		},
+		{
+			name:   "street name and address lines without a building",
+			change: func(a *Address) { a.BuildingNumber, a.AddressLine = "", []string{"24"} },
+		},
+		{
+			name:     "no address type",
+			change:   func(a *Address) { a.AddressType = "" },
+			failures: []failure{{"addressType", RuleRequired}},
+		},
+		{
+			name:     "unknown address type",
+			change:   func(a *Address) { a.AddressType = "home" },
+			failures: []failure{{"addressType", RuleCode}},
+		},
+		{
+			name:     "no country",
+			change:   func(a *Address) { a.Country = "" },
+			failures: []failure{{"country", RuleRequired}},
+		},
+		{
+			name:     "lowercase country",
+			change:   func(a *Address) { a.Country = "us" },
+			failures: []failure{{"country", RulePattern}},
+		},
+		{
+			name:     "three letter country",
+			change:   func(a *Address) { a.Country = "USA" },
+			failures: []failure{{"country", RulePattern}},
+		},
+		{
+			name:     "eight address lines",
+			change:   func(a *Address) { useLines(a, numbered(8)...) },
+			failures: []failure{{"addressLine", RuleMaxItems}},
+		},
+		{
+			name:     "empty address line",
+			change:   func(a *Address) { useLines(a, "") },
+			failures: []failure{{"addressLine[0]", RuleRequired}},
+		},
+		{
+			name:     "long address line",
+			change:   func(a *Address) { useLines(a, strings.Repeat("a", 71)) },
+			failures: []failure{{"addressLine[0]", RuleMaxLength}},
+		},
+		{
+			name:     "repeated address line",
+			change:   func(a *Address) { useLines(a, "line", "line") },
+			failures: []failure{{"addressLine[1]", RuleUniqueItems}},
+		},
+		{
+			name:     "neither form",
+			change:   func(a *Address) { a.BuildingNumber = "" },
+			failures: []failure{{"", RuleC8}},
+		},
+		{
+			name:     "both forms",
+			change:   func(a *Address) { a.AddressLine = []string{"24 Potential Street"} },
+			failures: []failure{{"", RuleC8}},
+		},
+		{
+			name:   "every failure is reported",
+			change: func(a *Address) { *a = Address{} },
+			failures: []failure{
+				{"addressType", RuleRequired},
+				{"country", RuleRequired},
+				{"", RuleC8},
+			},
+		},
+	}
+
+	// The street name and building fields keep the address in its street form.
+	for _, field := range []struct {
+		name  string
+		limit int
+		set   func(*Address, string)
+	}{
+		{"department", 50, func(a *Address, s string) { a.Department = s }},
+		{"subDepartment", 70, func(a *Address, s string) { a.SubDepartment = s }},
+		{"streetName", 70, func(a *Address, s string) { a.StreetName = s }},
+		{"buildingNumber", 16, func(a *Address, s string) { a.BuildingNumber = s }},
+		{"buildingName", 35, func(a *Address, s string) { a.BuildingName = s }},
+		{"floor", 70, func(a *Address, s string) { a.Floor = s }},
+		{"postBox", 16, func(a *Address, s string) { a.PostBox = s }},
+		{"room", 70, func(a *Address, s string) { a.Room = s }},
+		{"postcode", 16, func(a *Address, s string) { a.PostCode = s }},
+		{"townName", 35, func(a *Address, s string) { a.TownName = s }},
+		{"townLocationName", 35, func(a *Address, s string) { a.TownLocationName = s }},
+		{"districtName", 35, func(a *Address, s string) { a.DistrictName = s }},
+		{"countrySubDivision", 35, func(a *Address, s string) { a.CountrySubDivision = s }},
+	} {
+		cases = slices.Concat(cases, textCases(field.name, field.limit, field.set))
+	}
+
+	testValidate(t, "address", valid, cases)
 }

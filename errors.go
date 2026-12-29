@@ -26,4 +26,33 @@ var (
 	// ErrInvalidSequence is returned when converting an intermediary VASP whose
 	// sequence cannot be represented.
 	ErrInvalidSequence = errors.New("invalid intermediary VASP sequence")
+
+	// ErrRequired is reported when a required value is not set.
+	ErrRequired = errors.New("missing a required IVMS 101 value")
+
+	// ErrPattern is reported for text that does not have the format of its type.
+	ErrPattern = errors.New("malformed IVMS 101 text")
+
+	// ErrTooLong is reported for text with more characters than its type allows.
+	ErrTooLong = errors.New("IVMS 101 text is too long")
+
+	// ErrTooFewItems is reported for a list with fewer items than it needs.
+	ErrTooFewItems = errors.New("too few items in an IVMS 101 list")
+
+	// ErrTooManyItems is reported for a list with more items than it allows.
+	ErrTooManyItems = errors.New("too many items in an IVMS 101 list")
+
+	// ErrDuplicateItem is reported for an item that is in a list more than once.
+	ErrDuplicateItem = errors.New("duplicate item in an IVMS 101 list")
+
+	// ErrOutOfRange is reported for a number outside the range of its type.
+	ErrOutOfRange = errors.New("IVMS 101 number is out of range")
+
+	// ErrOriginatorInformation is reported for an originator without the
+	// information that IVMS 101 requires to identify them.
+	ErrOriginatorInformation = errors.New("not enough information to identify the originator")
+
+	// ErrInvalidAddress is reported for an address that does not have exactly one
+	// of the forms that IVMS 101 accepts.
+	ErrInvalidAddress = errors.New("invalid IVMS 101 address")
 )

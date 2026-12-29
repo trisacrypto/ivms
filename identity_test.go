@@ -336,3 +336,299 @@ func TestPayloadMetadataProto(t *testing.T) {
 		}
 	})
 }
+
+// minimalPerson is a natural person with only what an originator needs.
+func minimalPerson() Person {
+	return Person{NaturalPerson: &NaturalPerson{
+		Name: NaturalPersonName{
+			NameIdentifiers: []NaturalPersonNameID{{PrimaryIdentifier: "Smith", NameIdentifierType: NaturalPersonNameLegal}},
+		},
+		CustomerIdentification: "1002390",
+	}}
+}
+
+func TestIdentityPayloadValidate(t *testing.T) {
+	valid := func() IdentityPayload {
+		return IdentityPayload{
+			Originator:      Originator{OriginatorPersons: []Person{minimalPerson()}},
+			Beneficiary:     Beneficiary{BeneficiaryPersons: []Person{minimalPerson()}},
+			PayloadMetadata: PayloadMetadata{PayloadVersion: PayloadVersion101_2023},
+		}
+	}
+
+	cases := []validationCase[IdentityPayload]{
+		{name: "required parts only"},
+		{
+			name:   "every field",
+			change: func(p *IdentityPayload) { *p = fullIdentityPayload() },
+		},
+		{
+			name:   "empty payload",
+			change: func(p *IdentityPayload) { *p = IdentityPayload{} },
+			failures: []failure{
+				{"originator.originatorPerson", RuleMinItems},
+				{"beneficiary.beneficiaryPerson", RuleMinItems},
+				{"payloadMetadata.payloadVersion", RuleRequired},
+			},
+		},
+		{
+			name: "failures in every part",
+			change: func(p *IdentityPayload) {
+				p.Originator.OriginatorPersons[0].NaturalPerson.Name.NameIdentifiers[0].PrimaryIdentifier = ""
+				p.Beneficiary.BeneficiaryPersons[0] = Person{}
+				p.OriginatingVASP = &OriginatingVASP{}
+				p.BeneficiaryVASP = &BeneficiaryVASP{}
+				p.TransferPath = &TransferPath{TransferPath: []IntermediaryVASP{{IntermediaryVASP: minimalPerson()}, {}}}
+				p.PayloadMetadata.TransliterationMethod = "latn"
+			},
+			failures: []failure{
+				{"originator.originatorPerson[0].naturalPerson.name.nameIdentifier[0].primaryIdentifier", RuleRequired},
+				{"beneficiary.beneficiaryPerson[0]", RuleOneOf},
+				{"originatingVASP.originatingVASP", RuleOneOf},
+				{"beneficiaryVASP.beneficiaryVASP", RuleOneOf},
+				{"transferPath.transferPath[1].intermediaryVASP", RuleOneOf},
+				{"payloadMetadata.transliterationMethod", RuleCode},
+			},
+		},
+		{
+			name:   "empty transfer path",
+			change: func(p *IdentityPayload) { p.TransferPath = &TransferPath{} },
+		},
+	}
+
+	testValidate(t, "#/", valid, cases)
+}
+
+func TestOriginatorValidate(t *testing.T) {
+	valid := func() Originator {
+		return Originator{OriginatorPersons: []Person{minimalPerson()}}
+	}
+	// An originator with a name and nothing else to identify them.
+	natural := func() Person {
+		person := minimalPerson()
+		person.NaturalPerson.CustomerIdentification = ""
+		return person
+	}
+	legal := func() Person {
+		return Person{LegalPerson: &LegalPerson{Name: LegalPersonName{
+			NameIdentifiers: []LegalPersonNameID{{LegalPersonName: "ACME", LegalPersonNameIdentifierType: LegalPersonNameLegal}},
+		}}}
+	}
+	address := Address{AddressType: AddressTypeGeographic, AddressLine: []string{"24 Potential Street"}, Country: "US"}
+	identification := NationalIdentification{NationalIdentifierType: NationalIdentifierMisc, NationalIdentifier: "446005"}
+
+	// use replaces the originator with a changed person.
+	use := func(person func() Person, change func(*Person)) func(*Originator) {
+		return func(o *Originator) {
+			changed := person()
+			change(&changed)
+			o.OriginatorPersons = []Person{changed}
+		}
+	}
+
+	cases := []validationCase[Originator]{
+		{name: "natural person with a customer identification"},
+		{
+			name:   "natural person with an address",
+			change: use(natural, func(p *Person) { p.NaturalPerson.GeographicAddresses = []Address{address} }),
+		},
+		{
+			name:   "natural person with a national identification",
+			change: use(natural, func(p *Person) { p.NaturalPerson.NationalIdentification = &identification }),
+		},
+		{
+			name: "natural person with a date and place of birth",
+			change: use(natural, func(p *Person) {
+				p.NaturalPerson.DateAndPlaceOfBirth = &DateAndPlaceOfBirth{DateOfBirth: NewDate(1986, 6, 2), PlaceOfBirth: "Knoxville"}
+			}),
+		},
+		{
+			name:     "natural person with only a name",
+			change:   use(natural, func(*Person) {}),
+			failures: []failure{{"originatorPerson[0].naturalPerson", RuleC1}},
+		},
+		{
+			name:   "legal person with an address",
+			change: use(legal, func(p *Person) { p.LegalPerson.GeographicAddresses = []Address{address} }),
+		},
+		{
+			name:   "legal person with a national identification",
+			change: use(legal, func(p *Person) { p.LegalPerson.NationalIdentification = &identification }),
+		},
+		{
+			name:   "legal person with a customer identification",
+			change: use(legal, func(p *Person) { p.LegalPerson.CustomerIdentification = "1002390" }),
+		},
+		{
+			name:     "legal person with only a name",
+			change:   use(legal, func(*Person) {}),
+			failures: []failure{{"originatorPerson[0].legalPerson", RuleC4}},
+		},
+		{
+			name:     "no persons",
+			change:   func(o *Originator) { o.OriginatorPersons = nil },
+			failures: []failure{{"originatorPerson", RuleMinItems}},
+		},
+		{
+			name:     "repeated person",
+			change:   func(o *Originator) { o.OriginatorPersons = append(o.OriginatorPersons, minimalPerson()) },
+			failures: []failure{{"originatorPerson[1]", RuleUniqueItems}},
+		},
+	}
+
+	testValidate(t, "#/properties/originator", valid, cases)
+}
+
+func TestBeneficiaryValidate(t *testing.T) {
+	valid := func() Beneficiary {
+		return Beneficiary{BeneficiaryPersons: []Person{minimalPerson()}}
+	}
+
+	cases := []validationCase[Beneficiary]{
+		{name: "valid"},
+		{
+			// C1 does not apply to a beneficiary.
+			name:   "natural person with only a name",
+			change: func(b *Beneficiary) { b.BeneficiaryPersons[0].NaturalPerson.CustomerIdentification = "" },
+		},
+		{
+			name:     "no persons",
+			change:   func(b *Beneficiary) { b.BeneficiaryPersons = nil },
+			failures: []failure{{"beneficiaryPerson", RuleMinItems}},
+		},
+		{
+			name:     "repeated person",
+			change:   func(b *Beneficiary) { b.BeneficiaryPersons = append(b.BeneficiaryPersons, minimalPerson()) },
+			failures: []failure{{"beneficiaryPerson[1]", RuleUniqueItems}},
+		},
+	}
+
+	testValidate(t, "#/properties/beneficiary", valid, cases)
+}
+
+func TestOriginatingVASPValidate(t *testing.T) {
+	valid := func() OriginatingVASP {
+		return OriginatingVASP{OriginatingVASP: minimalPerson()}
+	}
+
+	cases := []validationCase[OriginatingVASP]{
+		{name: "valid"},
+		{
+			name:     "no person",
+			change:   func(v *OriginatingVASP) { v.OriginatingVASP = Person{} },
+			failures: []failure{{"originatingVASP", RuleOneOf}},
+		},
+	}
+
+	testValidate(t, "#/properties/originatingVASP", valid, cases)
+}
+
+func TestBeneficiaryVASPValidate(t *testing.T) {
+	valid := func() BeneficiaryVASP {
+		return BeneficiaryVASP{BeneficiaryVASP: minimalPerson()}
+	}
+
+	cases := []validationCase[BeneficiaryVASP]{
+		{name: "valid"},
+		{
+			name:     "no person",
+			change:   func(v *BeneficiaryVASP) { v.BeneficiaryVASP = Person{} },
+			failures: []failure{{"beneficiaryVASP", RuleOneOf}},
+		},
+	}
+
+	testValidate(t, "#/properties/beneficiaryVASP", valid, cases)
+}
+
+func TestIntermediaryVASPValidate(t *testing.T) {
+	valid := func() IntermediaryVASP {
+		return IntermediaryVASP{IntermediaryVASP: minimalPerson()}
+	}
+
+	cases := []validationCase[IntermediaryVASP]{
+		{name: "valid"},
+		{
+			name:   "largest sequence",
+			change: func(v *IntermediaryVASP) { v.Sequence = maxSequence },
+		},
+		{
+			name:   "smallest sequence",
+			change: func(v *IntermediaryVASP) { v.Sequence = -maxSequence },
+		},
+		{
+			name:     "no person",
+			change:   func(v *IntermediaryVASP) { v.IntermediaryVASP = Person{} },
+			failures: []failure{{"intermediaryVASP", RuleOneOf}},
+		},
+	}
+
+	testValidate(t, "#/$defs/IntermediaryVASP", valid, cases)
+
+	// The schema tests decode numbers as floating point, which cannot tell these
+	// from the limits, so they are not checked against the schema.
+	t.Run("sequence out of range", func(t *testing.T) {
+		for _, sequence := range []int64{maxSequence + 1, -maxSequence - 1} {
+			value := valid()
+			value.Sequence = sequence
+			requireFailures(t, value.Validate(), failure{"sequence", RuleRange})
+		}
+	})
+}
+
+func TestTransferPathValidate(t *testing.T) {
+	first := IntermediaryVASP{IntermediaryVASP: minimalPerson()}
+	valid := func() TransferPath {
+		return TransferPath{TransferPath: []IntermediaryVASP{first}}
+	}
+
+	cases := []validationCase[TransferPath]{
+		{name: "valid"},
+		{
+			name:   "no intermediaries",
+			change: func(p *TransferPath) { p.TransferPath = nil },
+		},
+		{
+			name:     "invalid intermediary",
+			change:   func(p *TransferPath) { p.TransferPath = append(p.TransferPath, IntermediaryVASP{Sequence: 1}) },
+			failures: []failure{{"transferPath[1].intermediaryVASP", RuleOneOf}},
+		},
+		{
+			name:     "repeated intermediary",
+			change:   func(p *TransferPath) { p.TransferPath = append(p.TransferPath, first) },
+			failures: []failure{{"transferPath[1]", RuleUniqueItems}},
+		},
+	}
+
+	testValidate(t, "#/properties/transferPath", valid, cases)
+}
+
+func TestPayloadMetadataValidate(t *testing.T) {
+	valid := func() PayloadMetadata {
+		return PayloadMetadata{PayloadVersion: PayloadVersion101_2023}
+	}
+
+	cases := []validationCase[PayloadMetadata]{
+		{name: "version only"},
+		{
+			name:   "transliteration method",
+			change: func(m *PayloadMetadata) { m.TransliterationMethod = TransliterationHan },
+		},
+		{
+			name:     "no version",
+			change:   func(m *PayloadMetadata) { m.PayloadVersion = "" },
+			failures: []failure{{"payloadVersion", RuleRequired}},
+		},
+		{
+			name:     "unknown version",
+			change:   func(m *PayloadMetadata) { m.PayloadVersion = "102" },
+			failures: []failure{{"payloadVersion", RuleCode}},
+		},
+		{
+			name:     "unknown transliteration method",
+			change:   func(m *PayloadMetadata) { m.TransliterationMethod = "HANI" },
+			failures: []failure{{"transliterationMethod", RuleCode}},
+		},
+	}
+
+	testValidate(t, "#/properties/payloadMetadata", valid, cases)
+}

@@ -27,6 +27,96 @@ type LegalPerson struct {
 	CountryOfRegistration string `json:"countryOfRegistration,omitempty" msgpack:"countryOfRegistration,omitempty"`
 }
 
+// LegalPersonName is every name by which a legal person is known.
+type LegalPersonName struct {
+	// Names and their types, in Latin characters.
+	NameIdentifiers []LegalPersonNameID `json:"nameIdentifier" msgpack:"nameIdentifier,allownil"`
+
+	// Names written in local characters.
+	LocalNameIdentifiers []LocalLegalPersonNameID `json:"localNameIdentifier,omitempty" msgpack:"localNameIdentifier,omitempty"`
+
+	// Alternate representations of names that correspond to the way they are
+	// pronounced.
+	PhoneticNameIdentifiers []LocalLegalPersonNameID `json:"phoneticNameIdentifier,omitempty" msgpack:"phoneticNameIdentifier,omitempty"`
+}
+
+// LegalPersonNameID is a name of a legal person in Latin characters, and its type.
+type LegalPersonNameID struct {
+	// The nature of the name.
+	LegalPersonNameIdentifierType LegalPersonNameTypeCode `json:"legalPersonNameIdentifierType" msgpack:"legalPersonNameIdentifierType"`
+
+	// The name by which the legal person is known.
+	LegalPersonName string `json:"legalPersonName" msgpack:"legalPersonName"`
+}
+
+// LocalLegalPersonNameID is a name of a legal person in local characters or
+// spelled as it is pronounced, and its type.
+type LocalLegalPersonNameID struct {
+	// The nature of the name.
+	LegalPersonNameIdentifierType LegalPersonNameTypeCode `json:"legalPersonNameIdentifierType" msgpack:"legalPersonNameIdentifierType"`
+
+	// The name by which the legal person is known.
+	LegalPersonName string `json:"legalPersonName" msgpack:"legalPersonName"`
+}
+
+//===========================================================================
+// Validation
+//===========================================================================
+
+// Validate checks the legal person against the schema, returning
+// [ValidationErrors] if it is not valid. It does not apply the extra
+// requirements on originators.
+func (p LegalPerson) Validate() error {
+	var v validation
+	v.nested("name", p.Name)
+	v.items("geographicAddress", p.GeographicAddresses)
+	v.text("customerIdentification", p.CustomerIdentification, 50)
+	if p.NationalIdentification != nil {
+		v.nested("nationalIdentification", p.NationalIdentification)
+	}
+	v.countryCode("countryOfRegistration", p.CountryOfRegistration)
+	return v.err()
+}
+
+// Validate checks the names against the schema, returning [ValidationErrors] if
+// they are not valid.
+func (n LegalPersonName) Validate() error {
+	var v validation
+	if len(n.NameIdentifiers) == 0 {
+		v.fail("nameIdentifier", RuleMinItems, "needs at least one name")
+	}
+	v.items("nameIdentifier", n.NameIdentifiers)
+	v.items("localNameIdentifier", n.LocalNameIdentifiers)
+	v.items("phoneticNameIdentifier", n.PhoneticNameIdentifiers)
+	return v.err()
+}
+
+// Validate checks the name against the schema, returning [ValidationErrors] if
+// it is not valid.
+func (n LegalPersonNameID) Validate() error {
+	var v validation
+	v.required("legalPersonNameIdentifierType", n.LegalPersonNameIdentifierType != "")
+	v.code("legalPersonNameIdentifierType", n.LegalPersonNameIdentifierType, legalPersonNameTypeCodes)
+	v.required("legalPersonName", n.LegalPersonName != "")
+	v.text("legalPersonName", n.LegalPersonName, 100)
+	return v.err()
+}
+
+// Validate checks the name against the schema, returning [ValidationErrors] if
+// it is not valid.
+func (n LocalLegalPersonNameID) Validate() error {
+	var v validation
+	v.required("legalPersonNameIdentifierType", n.LegalPersonNameIdentifierType != "")
+	v.code("legalPersonNameIdentifierType", n.LegalPersonNameIdentifierType, legalPersonNameTypeCodes)
+	v.required("legalPersonName", n.LegalPersonName != "")
+	v.localText("legalPersonName", n.LegalPersonName, 100)
+	return v.err()
+}
+
+//===========================================================================
+// Protocol Buffers
+//===========================================================================
+
 // Proto converts the legal person to its protocol buffer message.
 func (p LegalPerson) Proto() (*pb.LegalPerson, error) {
 	// A name with nothing in it is left unset.
@@ -97,38 +187,6 @@ func (p *LegalPerson) FromProto(msg *pb.LegalPerson) error {
 		CountryOfRegistration:  msg.GetCountryOfRegistration(),
 	}
 	return nil
-}
-
-// LegalPersonName is every name by which a legal person is known.
-type LegalPersonName struct {
-	// Names and their types, in Latin characters.
-	NameIdentifiers []LegalPersonNameID `json:"nameIdentifier" msgpack:"nameIdentifier,allownil"`
-
-	// Names written in local characters.
-	LocalNameIdentifiers []LocalLegalPersonNameID `json:"localNameIdentifier,omitempty" msgpack:"localNameIdentifier,omitempty"`
-
-	// Alternate representations of names that correspond to the way they are
-	// pronounced.
-	PhoneticNameIdentifiers []LocalLegalPersonNameID `json:"phoneticNameIdentifier,omitempty" msgpack:"phoneticNameIdentifier,omitempty"`
-}
-
-// LegalPersonNameID is a name of a legal person in Latin characters, and its type.
-type LegalPersonNameID struct {
-	// The nature of the name.
-	LegalPersonNameIdentifierType LegalPersonNameTypeCode `json:"legalPersonNameIdentifierType" msgpack:"legalPersonNameIdentifierType"`
-
-	// The name by which the legal person is known.
-	LegalPersonName string `json:"legalPersonName" msgpack:"legalPersonName"`
-}
-
-// LocalLegalPersonNameID is a name of a legal person in local characters or
-// spelled as it is pronounced, and its type.
-type LocalLegalPersonNameID struct {
-	// The nature of the name.
-	LegalPersonNameIdentifierType LegalPersonNameTypeCode `json:"legalPersonNameIdentifierType" msgpack:"legalPersonNameIdentifierType"`
-
-	// The name by which the legal person is known.
-	LegalPersonName string `json:"legalPersonName" msgpack:"legalPersonName"`
 }
 
 // Proto converts the names to their protocol buffer message.

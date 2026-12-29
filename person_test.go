@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -251,4 +252,92 @@ func TestPersonProto(t *testing.T) {
 		_, err = Person{LegalPerson: &LegalPerson{GeographicAddresses: []Address{{}}}}.Proto()
 		require.ErrorContains(t, err, "legalPerson: geographicAddress[0]: addressType:", "the error should locate the field")
 	})
+}
+
+func TestPersonValidate(t *testing.T) {
+	natural, legal := fullNaturalPerson(), fullLegalPerson()
+	valid := func() Person {
+		copied := natural
+		return Person{NaturalPerson: &copied}
+	}
+
+	cases := []validationCase[Person]{
+		{name: "natural person"},
+		{
+			name:   "legal person",
+			change: func(p *Person) { *p = Person{LegalPerson: &legal} },
+		},
+		{
+			name:   "account numbers",
+			change: func(p *Person) { p.AccountNumbers = []string{"10023909", "10023910"} },
+		},
+		{
+			name:     "neither kind",
+			change:   func(p *Person) { p.NaturalPerson = nil },
+			failures: []failure{{"", RuleOneOf}},
+		},
+		{
+			name:     "both kinds",
+			change:   func(p *Person) { p.LegalPerson = &legal },
+			failures: []failure{{"", RuleOneOf}},
+		},
+		{
+			name: "both kinds are still checked",
+			change: func(p *Person) {
+				p.NaturalPerson, p.LegalPerson = &NaturalPerson{}, &LegalPerson{}
+			},
+			failures: []failure{
+				{"", RuleOneOf},
+				{"naturalPerson.name.nameIdentifier", RuleMinItems},
+				{"legalPerson.name.nameIdentifier", RuleMinItems},
+			},
+		},
+		{
+			name:     "invalid natural person",
+			change:   func(p *Person) { p.NaturalPerson.CountryOfResidence = "France" },
+			failures: []failure{{"naturalPerson.countryOfResidence", RulePattern}},
+		},
+		{
+			name:     "invalid legal person",
+			change:   func(p *Person) { *p = Person{LegalPerson: &LegalPerson{}} },
+			failures: []failure{{"legalPerson.name.nameIdentifier", RuleMinItems}},
+		},
+		{
+			name:     "empty account number",
+			change:   func(p *Person) { p.AccountNumbers = []string{""} },
+			failures: []failure{{"accountNumber[0]", RuleRequired}},
+		},
+		{
+			name:     "long account number",
+			change:   func(p *Person) { p.AccountNumbers = []string{strings.Repeat("1", 513)} },
+			failures: []failure{{"accountNumber[0]", RuleMaxLength}},
+		},
+		{
+			name:     "repeated account number",
+			change:   func(p *Person) { p.AccountNumbers = []string{"10023909", "10023909"} },
+			failures: []failure{{"accountNumber[1]", RuleUniqueItems}},
+		},
+	}
+
+	testValidate(t, "person", valid, cases)
+}
+
+func TestPersonIsZero(t *testing.T) {
+	testCases := []struct {
+		name     string
+		person   Person
+		expected bool
+	}{
+		{name: "zero value", person: Person{}, expected: true},
+		{name: "empty account numbers", person: Person{AccountNumbers: []string{}}, expected: true},
+		{name: "natural person", person: Person{NaturalPerson: &NaturalPerson{}}},
+		{name: "legal person", person: Person{LegalPerson: &LegalPerson{}}},
+		{name: "account numbers", person: Person{AccountNumbers: []string{"10023909"}}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.expected, tc.person.IsZero(), "only a person with nothing set should be zero")
+		})
+	}
 }
