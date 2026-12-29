@@ -64,6 +64,65 @@ type Address struct {
 	Country string `json:"country" msgpack:"country"`
 }
 
+//===========================================================================
+// Validation
+//===========================================================================
+
+// maxAddressLines is the most lines that an address may have.
+const maxAddressLines = 7
+
+// Validate checks the address against the schema, returning [ValidationErrors]
+// if it is not valid. The country only has to have the format of a country code.
+func (a Address) Validate() error {
+	var v validation
+	v.required("addressType", a.AddressType != "")
+	v.code("addressType", a.AddressType, addressTypeCodes)
+
+	v.text("department", a.Department, 50)
+	v.text("subDepartment", a.SubDepartment, 70)
+	v.text("streetName", a.StreetName, 70)
+	v.text("buildingNumber", a.BuildingNumber, 16)
+	v.text("buildingName", a.BuildingName, 35)
+	v.text("floor", a.Floor, 70)
+	v.text("postBox", a.PostBox, 16)
+	v.text("room", a.Room, 70)
+	v.text("postcode", a.PostCode, 16)
+	v.text("townName", a.TownName, 35)
+	v.text("townLocationName", a.TownLocationName, 35)
+	v.text("districtName", a.DistrictName, 35)
+	v.text("countrySubDivision", a.CountrySubDivision, 35)
+
+	if len(a.AddressLine) > maxAddressLines {
+		v.fail("addressLine", RuleMaxItems, "has more than %d lines", maxAddressLines)
+	}
+	for i, line := range a.AddressLine {
+		// A line that is in the list may not be empty.
+		path := indexPath("addressLine", i)
+		v.required(path, line != "")
+		v.text(path, line, 70)
+	}
+	v.uniqueItems("addressLine", a.AddressLine)
+
+	v.required("country", a.Country != "")
+	v.countryCode("country", a.Country)
+
+	// The schema accepts exactly one of the two forms of address.
+	lines := len(a.AddressLine) > 0
+	street := a.StreetName != "" && (a.BuildingName != "" || a.BuildingNumber != "")
+	switch {
+	case lines && street:
+		v.fail("", RuleC8, "cannot have both address lines and a street name with a building")
+	case !lines && !street:
+		v.fail("", RuleC8, "needs address lines, or a street name with a building name or number")
+	}
+
+	return v.err()
+}
+
+//===========================================================================
+// Protocol Buffers
+//===========================================================================
+
 // Proto converts the address to its protocol buffer message.
 func (a Address) Proto() (*pb.Address, error) {
 	addressType, err := codeToProto(a.AddressType, addressTypeEnums)

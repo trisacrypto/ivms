@@ -92,3 +92,87 @@ func TestDateAndPlaceOfBirthProto(t *testing.T) {
 		require.ErrorIs(t, err, ErrInvalidDate, "a five digit year should be rejected")
 	})
 }
+
+func TestNationalIdentificationValidate(t *testing.T) {
+	valid := func() NationalIdentification {
+		return NationalIdentification{
+			NationalIdentifierType: NationalIdentifierPassport,
+			NationalIdentifier:     "123456789",
+		}
+	}
+
+	cases := []validationCase[NationalIdentification]{
+		{name: "required fields only"},
+		{
+			name: "every field",
+			change: func(n *NationalIdentification) {
+				n.CountryOfIssue, n.RegistrationAuthority = "XX", "RA000001"
+			},
+		},
+		{
+			name:     "no type",
+			change:   func(n *NationalIdentification) { n.NationalIdentifierType = "" },
+			failures: []failure{{"nationalIdentifierType", RuleRequired}},
+		},
+		{
+			name:     "unknown type",
+			change:   func(n *NationalIdentification) { n.NationalIdentifierType = "NONE" },
+			failures: []failure{{"nationalIdentifierType", RuleCode}},
+		},
+		{
+			name:     "no identifier",
+			change:   func(n *NationalIdentification) { n.NationalIdentifier = "" },
+			failures: []failure{{"nationalIdentifier", RuleRequired}},
+		},
+		{
+			name:     "country of issue name",
+			change:   func(n *NationalIdentification) { n.CountryOfIssue = "France" },
+			failures: []failure{{"countryOfIssue", RulePattern}},
+		},
+		{
+			name:     "short registration authority",
+			change:   func(n *NationalIdentification) { n.RegistrationAuthority = "RA00001" },
+			failures: []failure{{"registrationAuthority", RulePattern}},
+		},
+		{
+			name:     "registration authority without its prefix",
+			change:   func(n *NationalIdentification) { n.RegistrationAuthority = "00000001" },
+			failures: []failure{{"registrationAuthority", RulePattern}},
+		},
+	}
+	cases = append(cases, textCases("nationalIdentifier", 35, func(n *NationalIdentification, s string) { n.NationalIdentifier = s })...)
+
+	testValidate(t, "nationalIdentification", valid, cases)
+}
+
+func TestDateAndPlaceOfBirthValidate(t *testing.T) {
+	const definition = "naturalPerson#/properties/dateAndPlaceOfBirth"
+
+	valid := func() DateAndPlaceOfBirth {
+		return DateAndPlaceOfBirth{DateOfBirth: NewDate(1986, time.June, 2), PlaceOfBirth: "Knoxville"}
+	}
+
+	cases := []validationCase[DateAndPlaceOfBirth]{
+		{name: "valid"},
+		{
+			name:     "no date",
+			change:   func(d *DateAndPlaceOfBirth) { d.DateOfBirth = Date{} },
+			failures: []failure{{"dateOfBirth", RuleRequired}},
+		},
+		{
+			name:     "no place",
+			change:   func(d *DateAndPlaceOfBirth) { d.PlaceOfBirth = "" },
+			failures: []failure{{"placeOfBirth", RuleRequired}},
+		},
+	}
+	cases = append(cases, textCases("placeOfBirth", 70, func(d *DateAndPlaceOfBirth, s string) { d.PlaceOfBirth = s })...)
+
+	testValidate(t, definition, valid, cases)
+
+	// Such a date cannot be encoded, so there is nothing for the schema to check.
+	t.Run("year out of range", func(t *testing.T) {
+		value := valid()
+		value.DateOfBirth = NewDate(10000, time.January, 1)
+		requireFailures(t, value.Validate(), failure{"dateOfBirth", RuleDate})
+	})
+}

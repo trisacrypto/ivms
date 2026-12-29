@@ -1,8 +1,10 @@
 package ivms
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -135,6 +137,73 @@ func (e ValidationErrors) Unwrap() []error {
 		errs = append(errs, err)
 	}
 	return errs
+}
+
+//===========================================================================
+// Checks
+//===========================================================================
+
+// The checks of values that are shared between types. Apart from required, each
+// one accepts a value that is not set, so that optional values can be checked
+// directly and required values are reported once.
+
+// required records a failure if the value at path is not set.
+func (v *validation) required(path string, set bool) {
+	if !set {
+		v.fail(path, RuleRequired, "is required")
+	}
+}
+
+// text checks a value of the MaxNText types, which hold from one to limit
+// printable ASCII characters.
+func (v *validation) text(path, value string, limit int) {
+	switch {
+	case strings.ContainsFunc(value, func(r rune) bool { return r < ' ' || r > '~' }):
+		v.fail(path, RulePattern, "must only have printable ASCII characters")
+	case len(value) > limit:
+		v.fail(path, RuleMaxLength, "has more than %d characters", limit)
+	}
+}
+
+// countryCode checks the format of the CountryCode type. It does not check that
+// the code is assigned to a country.
+func (v *validation) countryCode(path, value string) {
+	isUpper := func(c byte) bool { return c >= 'A' && c <= 'Z' }
+	if value != "" && (len(value) != 2 || !isUpper(value[0]) || !isUpper(value[1])) {
+		v.fail(path, RulePattern, "must be two uppercase letters")
+	}
+}
+
+// code checks that a code is on its code list.
+func (v *validation) code[T ~string](path string, value T, codes []T) {
+	if value != "" && !slices.Contains(codes, value) {
+		v.fail(path, RuleCode, "%q is not a %T", value, value)
+	}
+}
+
+// uniqueItems records a failure for each item of a list that repeats an earlier
+// one. Items are the same if they encode to the same JSON, which is how the
+// schema compares them.
+func (v *validation) uniqueItems[T any](path string, items []T) {
+	if len(items) < 2 {
+		return
+	}
+
+	seen := make(map[string]int, len(items))
+	for i, item := range items {
+		// An item that cannot be encoded is invalid, and is reported as such by
+		// its own checks.
+		data, err := json.Marshal(item)
+		if err != nil {
+			continue
+		}
+
+		if first, ok := seen[string(data)]; ok {
+			v.fail(indexPath(path, i), RuleUniqueItems, "is the same as %s", indexPath(path, first))
+			continue
+		}
+		seen[string(data)] = i
+	}
 }
 
 //===========================================================================

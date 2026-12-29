@@ -2,10 +2,96 @@ package ivms
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
+
+// The MsgPack generator also reads test files, and these types need no methods.
+//
+//msgp:ignore failure validationCase
+
+// failure is the path and rule of an expected [FieldError].
+type failure struct {
+	path string
+	rule Rule
+}
+
+// validationCase changes a valid value and lists what should then be wrong with
+// it. A case with no failures should be valid.
+type validationCase[T Validator] struct {
+	name     string
+	change   func(*T)
+	failures []failure
+}
+
+// testValidate runs each case on a new valid value. If the schema definition is
+// given, it also checks that the schema agrees on whether the value is valid.
+func testValidate[T Validator](t *testing.T, definition string, valid func() T, cases []validationCase[T]) {
+	t.Helper()
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			value := valid()
+			if tc.change != nil {
+				tc.change(&value)
+			}
+
+			err := value.Validate()
+			requireFailures(t, err, tc.failures...)
+			if definition != "" {
+				schemaErr := validateSchema(t, definition, value)
+				require.Equal(t, err == nil, schemaErr == nil, "the schema should agree: %v", schemaErr)
+			}
+		})
+	}
+}
+
+// requireFailures checks the path and rule of every failure in a validation
+// error.
+func requireFailures(t *testing.T, err error, expected ...failure) {
+	t.Helper()
+
+	if len(expected) == 0 {
+		require.NoError(t, err, "the value should be valid")
+		return
+	}
+
+	errs, ok := errors.AsType[ValidationErrors](err)
+	require.True(t, ok, "an invalid value should give validation errors, not %v", err)
+
+	actual := make([]failure, 0, len(errs))
+	for _, e := range errs {
+		actual = append(actual, failure{e.Path, e.Rule})
+	}
+	require.ElementsMatch(t, expected, actual, "every broken rule should be reported once: %v", err)
+}
+
+// textCases checks a text field of up to limit printable ASCII characters.
+func textCases[T Validator](field string, limit int, set func(*T, string)) []validationCase[T] {
+	return []validationCase[T]{
+		{
+			name:   field + " at its limit",
+			change: func(value *T) { set(value, strings.Repeat("~", limit)) },
+		},
+		{
+			name:     field + " too long",
+			change:   func(value *T) { set(value, strings.Repeat("a", limit+1)) },
+			failures: []failure{{field, RuleMaxLength}},
+		},
+		{
+			name:     field + " not ASCII",
+			change:   func(value *T) { set(value, "Zürich") },
+			failures: []failure{{field, RulePattern}},
+		},
+		{
+			name:     field + " with a control character",
+			change:   func(value *T) { set(value, "a\tb") },
+			failures: []failure{{field, RulePattern}},
+		},
+	}
+}
 
 // validatorFunc lets a test validate with any function.
 type validatorFunc func() error
@@ -134,4 +220,12 @@ func TestJoinPath(t *testing.T) {
 			require.Equal(t, tc.expected, joinPath(tc.parent, tc.child), "the paths should join")
 		})
 	}
+}
+
+func TestUniqueItems(t *testing.T) {
+	var v validation
+	v.uniqueItems("name", []string{"a", "b", "a", "a"})
+
+	requireFailures(t, v.err(), failure{"name[2]", RuleUniqueItems}, failure{"name[3]", RuleUniqueItems})
+	require.ErrorContains(t, v.err(), "name[3]: is the same as name[0]", "the first of the items should be named")
 }

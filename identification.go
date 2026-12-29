@@ -31,6 +31,48 @@ type DateAndPlaceOfBirth struct {
 	PlaceOfBirth string `json:"placeOfBirth" msgpack:"placeOfBirth"`
 }
 
+//===========================================================================
+// Validation
+//===========================================================================
+
+// Validate checks the identification against the schema, returning
+// [ValidationErrors] if it is not valid. The country and the registration
+// authority only have to have the format of their codes.
+func (n NationalIdentification) Validate() error {
+	var v validation
+	v.required("nationalIdentifierType", n.NationalIdentifierType != "")
+	v.code("nationalIdentifierType", n.NationalIdentifierType, nationalIdentifierTypeCodes)
+
+	v.required("nationalIdentifier", n.NationalIdentifier != "")
+	v.text("nationalIdentifier", n.NationalIdentifier, 35)
+	v.countryCode("countryOfIssue", n.CountryOfIssue)
+
+	if n.RegistrationAuthority != "" && !isRegistrationAuthorityFormat(n.RegistrationAuthority) {
+		v.fail("registrationAuthority", RulePattern, `must be "RA" followed by six digits`)
+	}
+
+	return v.err()
+}
+
+// Validate checks the date and place of birth against the schema, returning
+// [ValidationErrors] if it is not valid.
+func (d DateAndPlaceOfBirth) Validate() error {
+	var v validation
+	v.required("dateOfBirth", !d.DateOfBirth.IsZero())
+	if _, err := d.DateOfBirth.MarshalText(); err != nil {
+		v.fail("dateOfBirth", RuleDate, "cannot be written as YYYY-MM-DD")
+	}
+
+	v.required("placeOfBirth", d.PlaceOfBirth != "")
+	v.text("placeOfBirth", d.PlaceOfBirth, 70)
+
+	return v.err()
+}
+
+//===========================================================================
+// Protocol Buffers
+//===========================================================================
+
 // Proto converts the identification to its protocol buffer message.
 func (n NationalIdentification) Proto() (*pb.NationalIdentification, error) {
 	identifierType, err := codeToProto(n.NationalIdentifierType, nationalIdentifierTypeEnums)
