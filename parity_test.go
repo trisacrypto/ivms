@@ -173,14 +173,17 @@ func parityFixtures(t *testing.T) map[string][]byte {
 		fixtures[name] = data
 	}
 
-	// A payload from TRISA, which is not valid as it was sent.
-	data, err := os.ReadFile(filepath.Join("testdata", "trisa", "identity_payload.pb.json"))
-	require.NoError(t, err, "the TRISA fixture should be readable")
-	var msg pb.IdentityPayload
-	require.NoError(t, protojson.Unmarshal(data, &msg), "the TRISA fixture should decode")
-	var payload IdentityPayload
-	require.NoError(t, payload.FromProto(&msg), "the TRISA fixture should convert")
-	fixtures["trisa"] = marshal(payload)
+	// A payload from TRISA, and the deprecated one that is not valid.
+	for name, path := range map[string][]string{
+		"trisa":            {"trisa", "identity_payload.pb.json"},
+		"deprecated trisa": {"trisa", "deprecations", "identity_payload.pb.json"},
+	} {
+		var msg pb.IdentityPayload
+		require.NoError(t, protojson.Unmarshal(readFixture(t, path...), &msg), "the TRISA fixture should decode")
+		var payload IdentityPayload
+		require.NoError(t, payload.FromProto(&msg), "the TRISA fixture should convert")
+		fixtures[name] = marshal(payload)
+	}
 
 	return fixtures
 }

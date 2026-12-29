@@ -188,13 +188,8 @@ func TestTrisaPayloadProto(t *testing.T) {
 			want.PayloadMetadata.PayloadVersion = pb.PayloadVersionCode_PAYLOAD_VERSION_CODE_101
 
 			require.True(t, proto.Equal(want, got), "expected %v, got %v", want, got)
-
-			// The fixture has a country name where the schema needs a code.
-			// Conversion does not correct data, so it is corrected here.
-			address := &payload.Beneficiary.BeneficiaryPersons[0].NaturalPerson.GeographicAddresses[0]
-			require.Equal(t, "United Kingdom", address.Country, "conversion should keep the country as sent")
-			address.Country = "GB"
 			require.NoError(t, validateSchema(t, "#/", payload), "the payload should pass the schema")
+			require.NoError(t, payload.Validate(), "the payload should meet every constraint")
 		})
 	}
 }
