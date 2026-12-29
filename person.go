@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/tinylib/msgp/msgp"
+	"go.trisa.dev/ivms/pb"
 )
 
 // Person is an account holder that may take part in a travel rule transaction.
@@ -119,6 +120,66 @@ func (p *Person) DecodeMsg(r *msgp.Reader) error {
 func (p Person) Msgsize() int {
 	encoded := person(p)
 	return encoded.Msgsize()
+}
+
+// Proto converts the person to its protocol buffer message. A person with
+// neither a natural nor a legal person gives a message with neither, but one
+// with both returns [ErrInvalidPerson].
+func (p Person) Proto() (*pb.Person, error) {
+	msg := &pb.Person{AccountNumbers: append([]string(nil), p.AccountNumbers...)}
+
+	switch {
+	case p.NaturalPerson != nil && p.LegalPerson != nil:
+		return nil, p.checkKind()
+	case p.NaturalPerson != nil:
+		natural, err := p.NaturalPerson.Proto()
+		if err != nil {
+			return nil, fmt.Errorf("naturalPerson: %w", err)
+		}
+		msg.Person = &pb.Person_NaturalPerson{NaturalPerson: natural}
+	case p.LegalPerson != nil:
+		legal, err := p.LegalPerson.Proto()
+		if err != nil {
+			return nil, fmt.Errorf("legalPerson: %w", err)
+		}
+		msg.Person = &pb.Person_LegalPerson{LegalPerson: legal}
+	}
+
+	return msg, nil
+}
+
+// FromProto replaces the person with the contents of a protocol buffer message.
+// A message with neither kind gives a person that cannot be encoded as JSON or
+// MsgPack.
+func (p *Person) FromProto(msg *pb.Person) error {
+	if msg == nil {
+		*p = Person{}
+		return nil
+	}
+
+	decoded := Person{AccountNumbers: append([]string(nil), msg.GetAccountNumbers()...)}
+
+	// The oneof may name a kind without a message, which is an empty person.
+	switch kind := msg.GetPerson().(type) {
+	case *pb.Person_NaturalPerson:
+		decoded.NaturalPerson = &NaturalPerson{}
+		if err := decoded.NaturalPerson.FromProto(kind.NaturalPerson); err != nil {
+			return fmt.Errorf("naturalPerson: %w", err)
+		}
+	case *pb.Person_LegalPerson:
+		decoded.LegalPerson = &LegalPerson{}
+		if err := decoded.LegalPerson.FromProto(kind.LegalPerson); err != nil {
+			return fmt.Errorf("legalPerson: %w", err)
+		}
+	}
+
+	*p = decoded
+	return nil
+}
+
+// isEmpty reports whether nothing in the person is set.
+func (p Person) isEmpty() bool {
+	return p.NaturalPerson == nil && p.LegalPerson == nil && len(p.AccountNumbers) == 0
 }
 
 // checkKind returns [ErrInvalidPerson] unless exactly one of the natural and

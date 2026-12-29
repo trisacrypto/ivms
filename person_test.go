@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/tinylib/msgp/msgp"
+	"go.trisa.dev/ivms/pb"
 )
 
 func TestPerson(t *testing.T) {
@@ -194,5 +195,60 @@ func TestPersonMsgPack(t *testing.T) {
 
 		require.NoError(t, err, "the message should unmarshal")
 		require.Equal(t, expected, decoded, "no earlier field should remain")
+	})
+}
+
+func TestPersonProto(t *testing.T) {
+	natural, legal := fullNaturalPerson(), fullLegalPerson()
+	accounts := []string{"10023909"}
+
+	t.Run("natural person", func(t *testing.T) {
+		msg := &pb.Person{
+			Person:         &pb.Person_NaturalPerson{NaturalPerson: must(natural.Proto())},
+			AccountNumbers: accounts,
+		}
+		testConversion(t, Person{NaturalPerson: &natural, AccountNumbers: accounts}, msg)
+	})
+
+	t.Run("legal person", func(t *testing.T) {
+		msg := &pb.Person{
+			Person:         &pb.Person_LegalPerson{LegalPerson: must(legal.Proto())},
+			AccountNumbers: accounts,
+		}
+		testConversion(t, Person{LegalPerson: &legal, AccountNumbers: accounts}, msg)
+	})
+
+	t.Run("neither", func(t *testing.T) {
+		got, err := Person{}.Proto()
+		require.NoError(t, err, "an empty person should convert")
+		require.Equal(t, &pb.Person{}, got, "no field should be set")
+
+		var back Person
+		require.NoError(t, back.FromProto(got), "an empty message should convert")
+		require.Equal(t, Person{}, back, "no field should be set")
+	})
+
+	t.Run("both", func(t *testing.T) {
+		_, err := Person{NaturalPerson: &natural, LegalPerson: &legal}.Proto()
+		require.ErrorIs(t, err, ErrInvalidPerson, "neither person should be dropped")
+	})
+
+	t.Run("kind without a message", func(t *testing.T) {
+		var got Person
+		require.NoError(t, got.FromProto(&pb.Person{Person: &pb.Person_LegalPerson{}}), "the message should convert")
+		require.Equal(t, Person{LegalPerson: &LegalPerson{}}, got, "the kind should be kept")
+	})
+
+	t.Run("errors", func(t *testing.T) {
+		original := Person{NaturalPerson: &natural}
+		got := original
+		err := got.FromProto(&pb.Person{Person: &pb.Person_LegalPerson{LegalPerson: &pb.LegalPerson{
+			GeographicAddresses: []*pb.Address{{}},
+		}}})
+		require.ErrorContains(t, err, "legalPerson: geographicAddress[0]: addressType:", "the error should locate the field")
+		require.Equal(t, original, got, "the person should be unchanged on an error")
+
+		_, err = Person{LegalPerson: &LegalPerson{GeographicAddresses: []Address{{}}}}.Proto()
+		require.ErrorContains(t, err, "legalPerson: geographicAddress[0]: addressType:", "the error should locate the field")
 	})
 }

@@ -1,5 +1,11 @@
 package ivms
 
+import (
+	"fmt"
+
+	"go.trisa.dev/ivms/pb"
+)
+
 // Address holds the particulars of a location at which a person may be
 // communicated with. It needs either at least one address line, or a street name
 // with a building name or number. The schema accepts only one of those two
@@ -56,4 +62,64 @@ type Address struct {
 
 	// The ISO 3166-1 alpha-2 code of the country.
 	Country string `json:"country" msgpack:"country"`
+}
+
+// Proto converts the address to its protocol buffer message.
+func (a Address) Proto() (*pb.Address, error) {
+	addressType, err := codeToProto(a.AddressType, addressTypeEnums)
+	if err != nil {
+		return nil, fmt.Errorf("addressType: %w", err)
+	}
+
+	return &pb.Address{
+		AddressType:        addressType,
+		Department:         a.Department,
+		SubDepartment:      a.SubDepartment,
+		StreetName:         a.StreetName,
+		BuildingNumber:     a.BuildingNumber,
+		BuildingName:       a.BuildingName,
+		Floor:              a.Floor,
+		PostBox:            a.PostBox,
+		Room:               a.Room,
+		PostCode:           a.PostCode,
+		TownName:           a.TownName,
+		TownLocationName:   a.TownLocationName,
+		DistrictName:       a.DistrictName,
+		CountrySubDivision: a.CountrySubDivision,
+		AddressLine:        append([]string(nil), a.AddressLine...),
+		Country:            a.Country,
+	}, nil
+}
+
+// FromProto replaces the address with the contents of a protocol buffer message.
+func (a *Address) FromProto(msg *pb.Address) error {
+	if msg == nil {
+		*a = Address{}
+		return nil
+	}
+
+	addressType, err := codeFromProto(msg.GetAddressType(), addressTypeEnums)
+	if err != nil {
+		return fmt.Errorf("addressType: %w", err)
+	}
+
+	*a = Address{
+		AddressType:        addressType,
+		Department:         msg.GetDepartment(),
+		SubDepartment:      msg.GetSubDepartment(),
+		StreetName:         msg.GetStreetName(),
+		BuildingNumber:     msg.GetBuildingNumber(),
+		BuildingName:       msg.GetBuildingName(),
+		Floor:              msg.GetFloor(),
+		PostBox:            msg.GetPostBox(),
+		Room:               msg.GetRoom(),
+		PostCode:           msg.GetPostCode(),
+		TownName:           msg.GetTownName(),
+		TownLocationName:   msg.GetTownLocationName(),
+		DistrictName:       msg.GetDistrictName(),
+		CountrySubDivision: msg.GetCountrySubDivision(),
+		AddressLine:        append([]string(nil), msg.GetAddressLine()...),
+		Country:            msg.GetCountry(),
+	}
+	return nil
 }

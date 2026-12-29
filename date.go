@@ -82,3 +82,24 @@ func (d *Date) UnmarshalJSON(data []byte) error {
 	}
 	return d.UnmarshalText([]byte(text))
 }
+
+// dateToProto writes a date as the protocol buffer string. The zero date is an
+// empty string. It returns [ErrInvalidDate] if the year does not fit in four
+// digits.
+func dateToProto(date Date) (string, error) {
+	text, err := date.MarshalText()
+	if err != nil {
+		return "", err
+	}
+	return string(text), nil
+}
+
+// dateFromProto reads the protocol buffer string of a date. An empty string is
+// the zero date, and any other string is parsed as [Date.UnmarshalText] does.
+func dateFromProto(text string) (date Date, err error) {
+	if text == "" {
+		return Date{}, nil
+	}
+	err = date.UnmarshalText([]byte(text))
+	return date, err
+}
