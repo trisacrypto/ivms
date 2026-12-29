@@ -109,3 +109,43 @@ func TestDateUnmarshalJSON(t *testing.T) {
 		}
 	})
 }
+
+func TestDateToProto(t *testing.T) {
+	t.Run("date", func(t *testing.T) {
+		text, err := dateToProto(NewDate(1992, time.October, 4))
+		require.NoError(t, err, "a date should convert")
+		require.Equal(t, "1992-10-04", text, "the date should be written as YYYY-MM-DD")
+	})
+
+	t.Run("zero", func(t *testing.T) {
+		text, err := dateToProto(Date{})
+		require.NoError(t, err, "the zero date should convert")
+		require.Empty(t, text, "the zero date should leave the field unset")
+	})
+
+	t.Run("year out of range", func(t *testing.T) {
+		_, err := dateToProto(NewDate(10000, time.January, 1))
+		require.ErrorIs(t, err, ErrInvalidDate, "a five digit year should be rejected")
+	})
+}
+
+func TestDateFromProto(t *testing.T) {
+	t.Run("date", func(t *testing.T) {
+		date, err := dateFromProto("1992-10-04")
+		require.NoError(t, err, "a date should convert")
+		require.Equal(t, NewDate(1992, time.October, 4), date, "the date should be parsed")
+	})
+
+	t.Run("empty", func(t *testing.T) {
+		date, err := dateFromProto("")
+		require.NoError(t, err, "an unset field should convert")
+		require.True(t, date.IsZero(), "an unset field should give the zero date")
+	})
+
+	t.Run("invalid", func(t *testing.T) {
+		for _, text := range []string{"1992-13-01", "1992-02-30", "04/10/1992", "1992-10-04T00:00:00Z", "0001-01-01", " "} {
+			_, err := dateFromProto(text)
+			require.ErrorIs(t, err, ErrInvalidDate, "%q should be rejected", text)
+		}
+	})
+}
