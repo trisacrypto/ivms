@@ -22,10 +22,10 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/tinylib/msgp v1.6.5 h1:iAH6XTP7BpzErjBZlujJQXxA+GmRi2YWs6M4KdLtNbE=
 github.com/tinylib/msgp v1.6.5/go.mod h1:RSp0LW9oSxFut3KzESt5Voq4GVWyS+PSulT77roAqEA=
-github.com/trisacrypto/lei v1.0.0 h1:LKrwOgYjW+ljzBmN6hGgBbGFAktoRmovyY7ZYZB5/uI=
-github.com/trisacrypto/lei v1.0.0/go.mod h1:OsJZIYPShoSETOphRXAIlHwwesIsvo5PPpEemp/wGZI=
 go.rtnl.ai/x v1.28.0 h1:sHbR12t3vW0zvBtg9VKkTO60WwsMeyzCyeDNwBJAURk=
 go.rtnl.ai/x v1.28.0/go.mod h1:PO0dn0fVyIu/V88R0Bh/7jtjbXmFfaWeqbnslN/DVGI=
+go.trisa.dev/lei v1.1.0 h1:fk3XzeiXYBz5bmwygw/YZNM1cQaBpL3HDaafw98u30c=
+go.trisa.dev/lei v1.1.0/go.mod h1:FLWMjtUXxkPlcyzkpdYz4K6xius+t2f+9v50RaA7zt4=
 go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=
 go.yaml.in/yaml/v3 v3.0.5/go.mod h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=
 golang.org/x/mod v0.42.0 h1:ICeL3t2L30ljSPHHxDnR4fqVcBt/zR2zJAb9juavmQg=

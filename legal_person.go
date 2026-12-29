@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/trisacrypto/lei"
 	"go.trisa.dev/ivms/pb"
+	"go.trisa.dev/lei"
 )
 
 // LegalPerson is any entity other than a natural person that can establish a

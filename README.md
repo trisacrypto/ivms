@@ -113,7 +113,7 @@ for _, failure := range failures {
 
 C1 and C4 apply only to originators, so `Originator.Validate` checks them and `Person.Validate` does not. C7, C9, and C11 apply to every legal person, including VASPs, but not to a `NationalIdentification` validated on its own.
 
-C11 is checked by [`github.com/trisacrypto/lei`](https://github.com/trisacrypto/lei), which verifies the length, characters, and check digits. It does not yet require the last two characters to be digits, and it does not look up whether the LEI is active in the Global LEI Index.
+C11 is checked by [`go.trisa.dev/lei`](https://github.com/trisacrypto/lei), which verifies the length, characters, and checksum, and requires the last two characters to be digits. It does not look up whether the LEI is active in the Global LEI Index.
 
 Because decoding cannot tell an empty optional value from a missing one, `Validate` accepts a message with `"secondaryIdentifier": ""`, which the schema rejects. Encoding the payload again leaves the empty value out.
 
