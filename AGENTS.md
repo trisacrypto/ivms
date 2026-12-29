@@ -9,6 +9,8 @@
 ## Commands
 
 - Test all: `go test -race ./...`
+- Coverage: `go test -coverprofile=coverage.out ./... && .github/scripts/coverage.sh coverage.out`, which leaves out generated files. CI fails if the root package is below 85%.
+- Fuzz a decoder: `go test -run '^$' -fuzz '^FuzzUnmarshalMsg$' -fuzztime 3m .`. CI runs only the seeds.
 - Lint & format: `staticcheck ./...` and `gofmt -s -w .`
 - Build: `go build ./...`
 - Generate protocol buffer code: `go generate ./pb/`, which needs `protoc` 37.1 and `protoc-gen-go` v1.36.12 on `PATH`.
