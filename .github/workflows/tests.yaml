@@ -113,4 +113,7 @@ jobs:
           cache-dependency-path: go.sum
 
       - name: Run Unit Tests
-        run: go test -race ./...
+        run: go test -race -coverprofile=coverage.out ./...
+
+      - name: Report Coverage
+        run: .github/scripts/coverage.sh coverage.out >> "$GITHUB_STEP_SUMMARY"

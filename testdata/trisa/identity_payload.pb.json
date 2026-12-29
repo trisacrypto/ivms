@@ -95,7 +95,7 @@
                 "district_name":  "",
                 "country_sub_division":  "",
                 "address_line":  [],
-                "country":  "United Kingdom"
+                "country":  "GB"
               }
             ],
             "national_identification":  {
@@ -160,10 +160,10 @@
           ],
           "customer_number":  "",
           "national_identification":  {
-            "national_identifier":  "5493004YBI24IF4TIP92",
+            "national_identifier":  "WOVP0022WUYV29GWS792",
             "national_identifier_type":  "NATIONAL_IDENTIFIER_TYPE_CODE_LEIX",
-            "country_of_issue":  "US",
-            "registration_authority":  "RA000744"
+            "country_of_issue":  "",
+            "registration_authority":  ""
           },
           "country_of_registration":  "US"
         }
@@ -208,10 +208,10 @@
           ],
           "customer_number":  "",
           "national_identification":  {
-            "national_identifier":  "213800AQUAUP6I215N33",
+            "national_identifier":  "K0OW00D52O839ORRB654",
             "national_identifier_type":  "NATIONAL_IDENTIFIER_TYPE_CODE_LEIX",
-            "country_of_issue":  "GB",
-            "registration_authority":  "RA000589"
+            "country_of_issue":  "",
+            "registration_authority":  ""
           },
           "country_of_registration":  "GB"
         }

@@ -1,0 +1,46 @@
+{
+  "originator": {
+    "originatorPerson": [
+      {
+        "naturalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "primaryIdentifier": "Smith",
+                "nameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "customerIdentification": "1002390",
+          "nationalIdentification": {
+            "nationalIdentifier": "X1234567",
+            "nationalIdentifierType": "CCPT",
+            "countryOfIssue": "XX"
+          },
+          "countryOfResidence": "XX"
+        }
+      }
+    ]
+  },
+  "beneficiary": {
+    "beneficiaryPerson": [
+      {
+        "legalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "legalPersonName": "Acme Ltd",
+                "legalPersonNameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "customerIdentification": "5610",
+          "countryOfRegistration": "XX"
+        }
+      }
+    ]
+  },
+  "payloadMetadata": {
+    "payloadVersion": "101.2023"
+  }
+}

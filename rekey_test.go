@@ -12,7 +12,7 @@ import (
 )
 
 // readFixture reads a file of the testdata directory.
-func readFixture(t *testing.T, path ...string) []byte {
+func readFixture(t testing.TB, path ...string) []byte {
 	t.Helper()
 
 	data, err := os.ReadFile(filepath.Join(append([]string{"testdata"}, path...)...))

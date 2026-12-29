@@ -1,0 +1,82 @@
+{
+  "originator": {
+    "originatorPerson": [
+      {
+        "naturalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "primaryIdentifier": "Smith",
+                "nameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "customerIdentification": "1002390"
+        }
+      }
+    ]
+  },
+  "beneficiary": {
+    "beneficiaryPerson": [
+      {
+        "naturalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "primaryIdentifier": "Jones",
+                "nameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "customerIdentification": "1002390"
+        }
+      }
+    ]
+  },
+  "payloadMetadata": {
+    "payloadVersion": "101.2023"
+  },
+  "transferPath": {
+    "transferPath": [
+      {
+        "intermediaryVASP": {
+          "legalPerson": {
+            "name": {
+              "nameIdentifier": [
+                {
+                  "legalPersonName": "Second Relay VASP",
+                  "legalPersonNameIdentifierType": "LEGL"
+                }
+              ]
+            },
+            "customerIdentification": "5610"
+          }
+        },
+        "sequence": 1
+      },
+      {
+        "intermediaryVASP": {
+          "legalPerson": {
+            "name": {
+              "nameIdentifier": [
+                {
+                  "legalPersonName": "First Relay VASP",
+                  "legalPersonNameIdentifierType": "LEGL"
+                }
+              ]
+            },
+            "customerIdentification": "5610",
+            "nationalIdentification": {
+              "nationalIdentifier": "K0OW00D52O839ORRB654",
+              "nationalIdentifierType": "LEIX"
+            }
+          },
+          "accountNumber": [
+            "relay-1"
+          ]
+        },
+        "sequence": 0
+      }
+    ]
+  }
+}

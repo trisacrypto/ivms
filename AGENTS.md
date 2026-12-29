@@ -3,12 +3,14 @@
 - A Go module, `go.trisa.dev/ivms`, that implements the IVMS 101.2023 (InterVASP Messaging Standard) data model for travel rule messages.
 - Language: Go 1.27+ (see `go.mod` for the exact version; CI uses the same version via `go-version-file`).
 - Layout: the root package `ivms` holds the public API. `proto/ivms101/` holds the protocol buffer definitions and `pb/` the Go code generated from them. `data/` holds embedded reference data, refreshed by `internal/refresh`. `testdata/` holds the IVMS 101.2023 schema bundle, examples, and TRISA wire compatibility fixtures.
-- The JSON schema comes from `trisacrypto/ivms101`. Don't hand-edit files in `testdata/`; rebuild them as described in `testdata/README.md`.
+- The JSON schema comes from `trisacrypto/ivms101`. Don't hand-edit the schema, the examples, or the TRISA fixtures in `testdata/`; rebuild them as described in `testdata/README.md`. The fixtures in `testdata/valid/` and `testdata/invalid/` are written by hand.
 - The JSON schema (`testdata/ivms101.bundle.json`) overrides the protocol buffers. Where they disagree, or when in doubt, take field names, types, and cardinality in the Go structs from the schema, and handle the difference in the protocol buffer conversion.
 
 ## Commands
 
 - Test all: `go test -race ./...`
+- Coverage: `go test -coverprofile=coverage.out ./... && .github/scripts/coverage.sh coverage.out`, which leaves out generated files. CI fails if the root package is below 85%.
+- Fuzz a decoder: `go test -run '^$' -fuzz '^FuzzUnmarshalMsg$' -fuzztime 3m .`. CI runs only the seeds.
 - Lint & format: `staticcheck ./...` and `gofmt -s -w .`
 - Build: `go build ./...`
 - Generate protocol buffer code: `go generate ./pb/`, which needs `protoc` 37.1 and `protoc-gen-go` v1.36.12 on `PATH`.
