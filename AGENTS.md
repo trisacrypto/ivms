@@ -36,6 +36,7 @@
 ## Protocol Buffers
 
 - The Go code in `pb/` is generated. Don't edit `pb/*.pb.go` by hand: change the `.proto` files in `proto/ivms101`, then run `go generate ./pb/` and commit the regenerated files with the change.
+- Every payload type converts to its protocol buffer message with `Proto` and back with `FromProto`. When you add or change a payload field, update both methods and their test, or the field is silently dropped in conversion.
 - Protocol buffer changes must be additive, because TRISA nodes already exchange these messages. Never renumber or remove a field or enum value; deprecate it instead, as `customer_number` is.
 
 ## Testing Rules

@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.trisa.dev/ivms/pb"
+	"google.golang.org/protobuf/proto"
 )
 
 // benchmarkPayload returns a typical identity payload: an example with one
@@ -39,6 +41,17 @@ func BenchmarkEncode(b *testing.B) {
 			name:   "MsgPack",
 			encode: func() ([]byte, error) { return payload.MarshalMsg(nil) },
 		},
+		{
+			// From the native types, as the other formats are.
+			name: "Protobuf",
+			encode: func() ([]byte, error) {
+				msg, err := payload.Proto()
+				if err != nil {
+					return nil, err
+				}
+				return proto.Marshal(msg)
+			},
+		},
 	}
 
 	for _, format := range formats {
@@ -67,6 +80,10 @@ func BenchmarkDecode(b *testing.B) {
 	require.NoError(b, err, "the payload should encode as JSON")
 	msgpackData, err := payload.MarshalMsg(nil)
 	require.NoError(b, err, "the payload should encode as MsgPack")
+	msg, err := payload.Proto()
+	require.NoError(b, err, "the payload should convert to protobuf")
+	protoData, err := proto.Marshal(msg)
+	require.NoError(b, err, "the payload should encode as protobuf")
 
 	formats := []struct {
 		name   string
@@ -81,6 +98,17 @@ func BenchmarkDecode(b *testing.B) {
 			decode: func(p *IdentityPayload) error {
 				_, err := p.UnmarshalMsg(msgpackData)
 				return err
+			},
+		},
+		{
+			// To the native types, as the other formats are.
+			name: "Protobuf",
+			decode: func(p *IdentityPayload) error {
+				msg := &pb.IdentityPayload{}
+				if err := proto.Unmarshal(protoData, msg); err != nil {
+					return err
+				}
+				return p.FromProto(msg)
 			},
 		},
 	}

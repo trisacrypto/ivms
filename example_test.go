@@ -53,3 +53,28 @@ func Example_msgPack() {
 	fmt.Println(decoded.NaturalPerson.Name.NameIdentifiers[0].PrimaryIdentifier)
 	// Output: Smith
 }
+
+// Example_protobuf converts a person to its protocol buffer message and back.
+func Example_protobuf() {
+	person := Person{NaturalPerson: &NaturalPerson{
+		Name: NaturalPersonName{
+			NameIdentifiers: []NaturalPersonNameID{{
+				PrimaryIdentifier:  "Smith",
+				NameIdentifierType: NaturalPersonNameLegal,
+			}},
+		},
+	}}
+
+	msg, err := person.Proto()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var decoded Person
+	if err := decoded.FromProto(msg); err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println(decoded.NaturalPerson.Name.NameIdentifiers[0].PrimaryIdentifier)
+	// Output: Smith
+}
