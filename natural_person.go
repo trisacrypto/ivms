@@ -27,6 +27,111 @@ type NaturalPerson struct {
 	CountryOfResidence string `json:"countryOfResidence,omitempty" msgpack:"countryOfResidence,omitempty"`
 }
 
+// NaturalPersonName is every name by which a natural person is identified.
+type NaturalPersonName struct {
+	// Full names, separated into primary and secondary identifiers.
+	NameIdentifiers []NaturalPersonNameID `json:"nameIdentifier" msgpack:"nameIdentifier,allownil"`
+
+	// Full names written in local characters.
+	LocalNameIdentifiers []LocalNaturalPersonNameID `json:"localNameIdentifier,omitempty" msgpack:"localNameIdentifier,omitempty"`
+
+	// Alternate representations of names that correspond to the way they are
+	// pronounced.
+	PhoneticNameIdentifiers []LocalNaturalPersonNameID `json:"phoneticNameIdentifier,omitempty" msgpack:"phoneticNameIdentifier,omitempty"`
+}
+
+// NaturalPersonNameID is a full name in Latin characters, separated into a
+// primary and a secondary identifier.
+type NaturalPersonNameID struct {
+	// The nature of the name.
+	NameIdentifierType NaturalPersonNameTypeCode `json:"nameIdentifierType" msgpack:"nameIdentifierType"`
+
+	// The family, maiden, married, or main name, or the entire name where it
+	// cannot be divided into two parts.
+	PrimaryIdentifier string `json:"primaryIdentifier" msgpack:"primaryIdentifier"`
+
+	// Forenames, given names, initials, prefixes, suffixes, and any other
+	// secondary names.
+	SecondaryIdentifier string `json:"secondaryIdentifier,omitempty" msgpack:"secondaryIdentifier,omitempty"`
+}
+
+// LocalNaturalPersonNameID is a full name in local characters or spelled as it
+// is pronounced, separated into a primary and a secondary identifier.
+type LocalNaturalPersonNameID struct {
+	// The nature of the name.
+	NameIdentifierType NaturalPersonNameTypeCode `json:"nameIdentifierType" msgpack:"nameIdentifierType"`
+
+	// The family, maiden, married, or main name, or the entire name where it
+	// cannot be divided into two parts.
+	PrimaryIdentifier string `json:"primaryIdentifier" msgpack:"primaryIdentifier"`
+
+	// Forenames, given names, initials, prefixes, suffixes, and any other
+	// secondary names.
+	SecondaryIdentifier string `json:"secondaryIdentifier,omitempty" msgpack:"secondaryIdentifier,omitempty"`
+}
+
+//===========================================================================
+// Validation
+//===========================================================================
+
+// Validate checks the person against the schema, returning [ValidationErrors]
+// if it is not valid. It does not apply the extra requirements on originators.
+func (p NaturalPerson) Validate() error {
+	var v validation
+	v.nested("name", p.Name)
+	v.items("geographicAddress", p.GeographicAddresses)
+	if p.NationalIdentification != nil {
+		v.nested("nationalIdentification", p.NationalIdentification)
+	}
+	v.text("customerIdentification", p.CustomerIdentification, 50)
+	if p.DateAndPlaceOfBirth != nil {
+		v.nested("dateAndPlaceOfBirth", p.DateAndPlaceOfBirth)
+	}
+	v.countryCode("countryOfResidence", p.CountryOfResidence)
+	return v.err()
+}
+
+// Validate checks the names against the schema, returning [ValidationErrors] if
+// they are not valid.
+func (n NaturalPersonName) Validate() error {
+	var v validation
+	if len(n.NameIdentifiers) == 0 {
+		v.fail("nameIdentifier", RuleMinItems, "needs at least one name")
+	}
+	v.items("nameIdentifier", n.NameIdentifiers)
+	v.items("localNameIdentifier", n.LocalNameIdentifiers)
+	v.items("phoneticNameIdentifier", n.PhoneticNameIdentifiers)
+	return v.err()
+}
+
+// Validate checks the name against the schema, returning [ValidationErrors] if
+// it is not valid.
+func (n NaturalPersonNameID) Validate() error {
+	var v validation
+	v.required("nameIdentifierType", n.NameIdentifierType != "")
+	v.code("nameIdentifierType", n.NameIdentifierType, naturalPersonNameTypeCodes)
+	v.required("primaryIdentifier", n.PrimaryIdentifier != "")
+	v.text("primaryIdentifier", n.PrimaryIdentifier, 100)
+	v.text("secondaryIdentifier", n.SecondaryIdentifier, 100)
+	return v.err()
+}
+
+// Validate checks the name against the schema, returning [ValidationErrors] if
+// it is not valid.
+func (n LocalNaturalPersonNameID) Validate() error {
+	var v validation
+	v.required("nameIdentifierType", n.NameIdentifierType != "")
+	v.code("nameIdentifierType", n.NameIdentifierType, naturalPersonNameTypeCodes)
+	v.required("primaryIdentifier", n.PrimaryIdentifier != "")
+	v.localText("primaryIdentifier", n.PrimaryIdentifier, 100)
+	v.localText("secondaryIdentifier", n.SecondaryIdentifier, 100)
+	return v.err()
+}
+
+//===========================================================================
+// Protocol Buffers
+//===========================================================================
+
 // Proto converts the person to its protocol buffer message.
 func (p NaturalPerson) Proto() (*pb.NaturalPerson, error) {
 	// A name with nothing in it is left unset.
@@ -99,49 +204,6 @@ func (p *NaturalPerson) FromProto(msg *pb.NaturalPerson) error {
 		CountryOfResidence:     msg.GetCountryOfResidence(),
 	}
 	return nil
-}
-
-// NaturalPersonName is every name by which a natural person is identified.
-type NaturalPersonName struct {
-	// Full names, separated into primary and secondary identifiers.
-	NameIdentifiers []NaturalPersonNameID `json:"nameIdentifier" msgpack:"nameIdentifier,allownil"`
-
-	// Full names written in local characters.
-	LocalNameIdentifiers []LocalNaturalPersonNameID `json:"localNameIdentifier,omitempty" msgpack:"localNameIdentifier,omitempty"`
-
-	// Alternate representations of names that correspond to the way they are
-	// pronounced.
-	PhoneticNameIdentifiers []LocalNaturalPersonNameID `json:"phoneticNameIdentifier,omitempty" msgpack:"phoneticNameIdentifier,omitempty"`
-}
-
-// NaturalPersonNameID is a full name in Latin characters, separated into a
-// primary and a secondary identifier.
-type NaturalPersonNameID struct {
-	// The nature of the name.
-	NameIdentifierType NaturalPersonNameTypeCode `json:"nameIdentifierType" msgpack:"nameIdentifierType"`
-
-	// The family, maiden, married, or main name, or the entire name where it
-	// cannot be divided into two parts.
-	PrimaryIdentifier string `json:"primaryIdentifier" msgpack:"primaryIdentifier"`
-
-	// Forenames, given names, initials, prefixes, suffixes, and any other
-	// secondary names.
-	SecondaryIdentifier string `json:"secondaryIdentifier,omitempty" msgpack:"secondaryIdentifier,omitempty"`
-}
-
-// LocalNaturalPersonNameID is a full name in local characters or spelled as it
-// is pronounced, separated into a primary and a secondary identifier.
-type LocalNaturalPersonNameID struct {
-	// The nature of the name.
-	NameIdentifierType NaturalPersonNameTypeCode `json:"nameIdentifierType" msgpack:"nameIdentifierType"`
-
-	// The family, maiden, married, or main name, or the entire name where it
-	// cannot be divided into two parts.
-	PrimaryIdentifier string `json:"primaryIdentifier" msgpack:"primaryIdentifier"`
-
-	// Forenames, given names, initials, prefixes, suffixes, and any other
-	// secondary names.
-	SecondaryIdentifier string `json:"secondaryIdentifier,omitempty" msgpack:"secondaryIdentifier,omitempty"`
 }
 
 // Proto converts the names to their protocol buffer message.

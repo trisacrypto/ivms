@@ -24,6 +24,62 @@ type Person struct {
 	AccountNumbers []string `json:"accountNumber,omitempty" msgpack:"accountNumber,omitempty"`
 }
 
+// IsZero reports whether nothing in the person is set: neither kind of person,
+// and no account numbers.
+func (p Person) IsZero() bool {
+	return p.NaturalPerson == nil && p.LegalPerson == nil && len(p.AccountNumbers) == 0
+}
+
+//===========================================================================
+// Validation
+//===========================================================================
+
+// Validate checks the person against the schema, returning [ValidationErrors]
+// if it is not valid. It does not apply the extra requirements on originators.
+func (p Person) Validate() error {
+	var v validation
+	switch {
+	case p.NaturalPerson != nil && p.LegalPerson != nil:
+		v.fail("", RuleOneOf, "cannot be both a natural and a legal person")
+	case p.NaturalPerson == nil && p.LegalPerson == nil:
+		v.fail("", RuleOneOf, "must be a natural or a legal person")
+	}
+
+	if p.NaturalPerson != nil {
+		v.nested("naturalPerson", p.NaturalPerson)
+	}
+	if p.LegalPerson != nil {
+		v.nested("legalPerson", p.LegalPerson)
+	}
+
+	for i, number := range p.AccountNumbers {
+		// A number that is in the list may not be empty.
+		path := indexPath("accountNumber", i)
+		v.required(path, number != "")
+		v.text(path, number, 512)
+	}
+	v.uniqueItems("accountNumber", p.AccountNumbers)
+
+	return v.err()
+}
+
+// checkKind returns [ErrInvalidPerson] unless exactly one of the natural and
+// legal person is set.
+func (p Person) checkKind() error {
+	switch {
+	case p.NaturalPerson != nil && p.LegalPerson != nil:
+		return fmt.Errorf("%w: both are set", ErrInvalidPerson)
+	case p.NaturalPerson == nil && p.LegalPerson == nil:
+		return fmt.Errorf("%w: neither is set", ErrInvalidPerson)
+	default:
+		return nil
+	}
+}
+
+//===========================================================================
+// JSON and MsgPack Serialization
+//===========================================================================
+
 // person has the fields of [Person] without its methods, so that they can use
 // the default JSON encoding, and the generated MsgPack methods of this type,
 // without calling themselves.
@@ -122,6 +178,10 @@ func (p Person) Msgsize() int {
 	return encoded.Msgsize()
 }
 
+//===========================================================================
+// Protocol Buffers
+//===========================================================================
+
 // Proto converts the person to its protocol buffer message. A person with
 // neither a natural nor a legal person gives a message with neither, but one
 // with both returns [ErrInvalidPerson].
@@ -175,22 +235,4 @@ func (p *Person) FromProto(msg *pb.Person) error {
 
 	*p = decoded
 	return nil
-}
-
-// isEmpty reports whether nothing in the person is set.
-func (p Person) isEmpty() bool {
-	return p.NaturalPerson == nil && p.LegalPerson == nil && len(p.AccountNumbers) == 0
-}
-
-// checkKind returns [ErrInvalidPerson] unless exactly one of the natural and
-// legal person is set.
-func (p Person) checkKind() error {
-	switch {
-	case p.NaturalPerson != nil && p.LegalPerson != nil:
-		return fmt.Errorf("%w: both are set", ErrInvalidPerson)
-	case p.NaturalPerson == nil && p.LegalPerson == nil:
-		return fmt.Errorf("%w: neither is set", ErrInvalidPerson)
-	default:
-		return nil
-	}
 }

@@ -110,13 +110,13 @@ func (p IdentityPayload) Proto() (*pb.IdentityPayload, error) {
 		}
 	}
 
-	if p.OriginatingVASP != nil && !p.OriginatingVASP.OriginatingVASP.isEmpty() {
+	if p.OriginatingVASP != nil && !p.OriginatingVASP.OriginatingVASP.IsZero() {
 		if msg.OriginatingVasp, err = p.OriginatingVASP.Proto(); err != nil {
 			return nil, fmt.Errorf("originatingVASP: %w", err)
 		}
 	}
 
-	if p.BeneficiaryVASP != nil && !p.BeneficiaryVASP.BeneficiaryVASP.isEmpty() {
+	if p.BeneficiaryVASP != nil && !p.BeneficiaryVASP.BeneficiaryVASP.IsZero() {
 		if msg.BeneficiaryVasp, err = p.BeneficiaryVASP.Proto(); err != nil {
 			return nil, fmt.Errorf("beneficiaryVASP: %w", err)
 		}
@@ -155,7 +155,7 @@ func (p *IdentityPayload) FromProto(msg *pb.IdentityPayload) error {
 	if err != nil {
 		return err
 	}
-	if originating != nil && !originating.OriginatingVASP.isEmpty() {
+	if originating != nil && !originating.OriginatingVASP.IsZero() {
 		decoded.OriginatingVASP = originating
 	}
 
@@ -163,7 +163,7 @@ func (p *IdentityPayload) FromProto(msg *pb.IdentityPayload) error {
 	if err != nil {
 		return err
 	}
-	if beneficiary != nil && !beneficiary.BeneficiaryVASP.isEmpty() {
+	if beneficiary != nil && !beneficiary.BeneficiaryVASP.IsZero() {
 		decoded.BeneficiaryVASP = beneficiary
 	}
 
@@ -327,7 +327,7 @@ func (v *BeneficiaryVASP) FromProto(msg *pb.BeneficiaryVasp) error {
 // vaspToProto converts the person of a VASP, leaving it unset if there is
 // nothing in it.
 func vaspToProto(field string, person Person) (*pb.Person, error) {
-	if person.isEmpty() {
+	if person.IsZero() {
 		return nil, nil
 	}
 

@@ -1,6 +1,7 @@
 package ivms
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -161,4 +162,181 @@ func TestNaturalPersonProto(t *testing.T) {
 		require.ErrorContains(t, err, "geographicAddress[0]: addressType:", "the error should locate the field")
 		require.Equal(t, native, got, "the person should be unchanged on an error")
 	})
+}
+
+func TestNaturalPersonValidate(t *testing.T) {
+	valid := func() NaturalPerson {
+		return NaturalPerson{Name: NaturalPersonName{
+			NameIdentifiers: []NaturalPersonNameID{{PrimaryIdentifier: "Smith", NameIdentifierType: NaturalPersonNameLegal}},
+		}}
+	}
+	address := Address{AddressType: AddressTypeHome, AddressLine: []string{"24 Potential Street"}, Country: "US"}
+
+	cases := []validationCase[NaturalPerson]{
+		{name: "required fields only"},
+		{
+			name:   "every field",
+			change: func(p *NaturalPerson) { *p = fullNaturalPerson() },
+		},
+		{
+			name:     "no name",
+			change:   func(p *NaturalPerson) { p.Name = NaturalPersonName{} },
+			failures: []failure{{"name.nameIdentifier", RuleMinItems}},
+		},
+		{
+			name: "invalid address",
+			change: func(p *NaturalPerson) {
+				bad := address
+				bad.Country = ""
+				p.GeographicAddresses = []Address{address, bad}
+			},
+			failures: []failure{{"geographicAddress[1].country", RuleRequired}},
+		},
+		{
+			name:     "repeated address",
+			change:   func(p *NaturalPerson) { p.GeographicAddresses = []Address{address, address} },
+			failures: []failure{{"geographicAddress[1]", RuleUniqueItems}},
+		},
+		{
+			name: "invalid national identification",
+			change: func(p *NaturalPerson) {
+				p.NationalIdentification = &NationalIdentification{NationalIdentifierType: NationalIdentifierPassport}
+			},
+			failures: []failure{{"nationalIdentification.nationalIdentifier", RuleRequired}},
+		},
+		{
+			name: "invalid date and place of birth",
+			change: func(p *NaturalPerson) {
+				p.DateAndPlaceOfBirth = &DateAndPlaceOfBirth{DateOfBirth: NewDate(1986, 6, 2)}
+			},
+			failures: []failure{{"dateAndPlaceOfBirth.placeOfBirth", RuleRequired}},
+		},
+		{
+			name:     "country of residence name",
+			change:   func(p *NaturalPerson) { p.CountryOfResidence = "France" },
+			failures: []failure{{"countryOfResidence", RulePattern}},
+		},
+	}
+	cases = append(cases, textCases("customerIdentification", 50, func(p *NaturalPerson, s string) { p.CustomerIdentification = s })...)
+
+	testValidate(t, "naturalPerson", valid, cases)
+}
+
+func TestNaturalPersonNameValidate(t *testing.T) {
+	id := NaturalPersonNameID{PrimaryIdentifier: "Smith", NameIdentifierType: NaturalPersonNameLegal}
+	local := LocalNaturalPersonNameID{PrimaryIdentifier: "史密斯", NameIdentifierType: NaturalPersonNameLegal}
+	valid := func() NaturalPersonName {
+		return NaturalPersonName{NameIdentifiers: []NaturalPersonNameID{id}}
+	}
+
+	cases := []validationCase[NaturalPersonName]{
+		{name: "valid"},
+		{
+			name: "local and phonetic names",
+			change: func(n *NaturalPersonName) {
+				n.LocalNameIdentifiers = []LocalNaturalPersonNameID{local}
+				n.PhoneticNameIdentifiers = []LocalNaturalPersonNameID{local}
+			},
+		},
+		{
+			name:     "no names",
+			change:   func(n *NaturalPersonName) { n.NameIdentifiers = nil },
+			failures: []failure{{"nameIdentifier", RuleMinItems}},
+		},
+		{
+			name:     "empty list of names",
+			change:   func(n *NaturalPersonName) { n.NameIdentifiers = []NaturalPersonNameID{} },
+			failures: []failure{{"nameIdentifier", RuleMinItems}},
+		},
+		{
+			name: "invalid names",
+			change: func(n *NaturalPersonName) {
+				n.NameIdentifiers = append(n.NameIdentifiers, NaturalPersonNameID{NameIdentifierType: NaturalPersonNameAlias})
+				n.LocalNameIdentifiers = []LocalNaturalPersonNameID{{PrimaryIdentifier: "史密斯"}}
+				n.PhoneticNameIdentifiers = []LocalNaturalPersonNameID{{NameIdentifierType: NaturalPersonNameAlias}}
+			},
+			failures: []failure{
+				{"nameIdentifier[1].primaryIdentifier", RuleRequired},
+				{"localNameIdentifier[0].nameIdentifierType", RuleRequired},
+				{"phoneticNameIdentifier[0].primaryIdentifier", RuleRequired},
+			},
+		},
+		{
+			name: "repeated names",
+			change: func(n *NaturalPersonName) {
+				n.NameIdentifiers = []NaturalPersonNameID{id, id}
+				n.LocalNameIdentifiers = []LocalNaturalPersonNameID{local, local}
+				n.PhoneticNameIdentifiers = []LocalNaturalPersonNameID{local, local}
+			},
+			failures: []failure{
+				{"nameIdentifier[1]", RuleUniqueItems},
+				{"localNameIdentifier[1]", RuleUniqueItems},
+				{"phoneticNameIdentifier[1]", RuleUniqueItems},
+			},
+		},
+	}
+
+	testValidate(t, "naturalPerson#/properties/name", valid, cases)
+}
+
+func TestNaturalPersonNameIDValidate(t *testing.T) {
+	valid := func() NaturalPersonNameID {
+		return NaturalPersonNameID{PrimaryIdentifier: "Smith", NameIdentifierType: NaturalPersonNameLegal}
+	}
+
+	cases := []validationCase[NaturalPersonNameID]{
+		{name: "valid"},
+		{
+			name:     "no primary identifier",
+			change:   func(n *NaturalPersonNameID) { n.PrimaryIdentifier = "" },
+			failures: []failure{{"primaryIdentifier", RuleRequired}},
+		},
+		{
+			name:     "no type",
+			change:   func(n *NaturalPersonNameID) { n.NameIdentifierType = "" },
+			failures: []failure{{"nameIdentifierType", RuleRequired}},
+		},
+		{
+			name:     "unknown type",
+			change:   func(n *NaturalPersonNameID) { n.NameIdentifierType = "SHRT" },
+			failures: []failure{{"nameIdentifierType", RuleCode}},
+		},
+	}
+	cases = slices.Concat(cases,
+		textCases("primaryIdentifier", 100, func(n *NaturalPersonNameID, s string) { n.PrimaryIdentifier = s }),
+		textCases("secondaryIdentifier", 100, func(n *NaturalPersonNameID, s string) { n.SecondaryIdentifier = s }),
+	)
+
+	testValidate(t, "naturalPerson#/properties/name/properties/nameIdentifier/items", valid, cases)
+}
+
+func TestLocalNaturalPersonNameIDValidate(t *testing.T) {
+	valid := func() LocalNaturalPersonNameID {
+		return LocalNaturalPersonNameID{PrimaryIdentifier: "史密斯", NameIdentifierType: NaturalPersonNameLegal}
+	}
+
+	cases := []validationCase[LocalNaturalPersonNameID]{
+		{name: "valid"},
+		{
+			name:     "no primary identifier",
+			change:   func(n *LocalNaturalPersonNameID) { n.PrimaryIdentifier = "" },
+			failures: []failure{{"primaryIdentifier", RuleRequired}},
+		},
+		{
+			name:     "no type",
+			change:   func(n *LocalNaturalPersonNameID) { n.NameIdentifierType = "" },
+			failures: []failure{{"nameIdentifierType", RuleRequired}},
+		},
+		{
+			name:     "unknown type",
+			change:   func(n *LocalNaturalPersonNameID) { n.NameIdentifierType = "legl" },
+			failures: []failure{{"nameIdentifierType", RuleCode}},
+		},
+	}
+	cases = slices.Concat(cases,
+		localTextCases("primaryIdentifier", 100, func(n *LocalNaturalPersonNameID, s string) { n.PrimaryIdentifier = s }),
+		localTextCases("secondaryIdentifier", 100, func(n *LocalNaturalPersonNameID, s string) { n.SecondaryIdentifier = s }),
+	)
+
+	testValidate(t, "naturalPerson#/$defs/LocalNaturalPersonNameID", valid, cases)
 }

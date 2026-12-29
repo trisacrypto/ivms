@@ -175,3 +175,162 @@ func TestLegalPersonProto(t *testing.T) {
 		require.Equal(t, native, got, "the person should be unchanged on an error")
 	})
 }
+
+func TestLegalPersonValidate(t *testing.T) {
+	valid := func() LegalPerson {
+		return LegalPerson{Name: LegalPersonName{
+			NameIdentifiers: []LegalPersonNameID{{LegalPersonName: "ACME", LegalPersonNameIdentifierType: LegalPersonNameLegal}},
+		}}
+	}
+	address := Address{AddressType: AddressTypeGeographic, AddressLine: []string{"24 Potential Street"}, Country: "US"}
+
+	cases := []validationCase[LegalPerson]{
+		{name: "required fields only"},
+		{
+			name:   "every field",
+			change: func(p *LegalPerson) { *p = fullLegalPerson() },
+		},
+		{
+			name:     "no name",
+			change:   func(p *LegalPerson) { p.Name = LegalPersonName{} },
+			failures: []failure{{"name.nameIdentifier", RuleMinItems}},
+		},
+		{
+			name: "invalid address",
+			change: func(p *LegalPerson) {
+				bad := address
+				bad.AddressType = ""
+				p.GeographicAddresses = []Address{bad}
+			},
+			failures: []failure{{"geographicAddress[0].addressType", RuleRequired}},
+		},
+		{
+			name:     "repeated address",
+			change:   func(p *LegalPerson) { p.GeographicAddresses = []Address{address, address} },
+			failures: []failure{{"geographicAddress[1]", RuleUniqueItems}},
+		},
+		{
+			name: "invalid national identification",
+			change: func(p *LegalPerson) {
+				p.NationalIdentification = &NationalIdentification{NationalIdentifier: "446005"}
+			},
+			failures: []failure{{"nationalIdentification.nationalIdentifierType", RuleRequired}},
+		},
+		{
+			name:     "lowercase country of registration",
+			change:   func(p *LegalPerson) { p.CountryOfRegistration = "us" },
+			failures: []failure{{"countryOfRegistration", RulePattern}},
+		},
+	}
+	cases = append(cases, textCases("customerIdentification", 50, func(p *LegalPerson, s string) { p.CustomerIdentification = s })...)
+
+	testValidate(t, "legalPerson", valid, cases)
+}
+
+func TestLegalPersonNameValidate(t *testing.T) {
+	id := LegalPersonNameID{LegalPersonName: "ACME", LegalPersonNameIdentifierType: LegalPersonNameLegal}
+	local := LocalLegalPersonNameID{LegalPersonName: "艾克美", LegalPersonNameIdentifierType: LegalPersonNameLegal}
+	valid := func() LegalPersonName {
+		return LegalPersonName{NameIdentifiers: []LegalPersonNameID{id}}
+	}
+
+	cases := []validationCase[LegalPersonName]{
+		{name: "valid"},
+		{
+			name: "local and phonetic names",
+			change: func(n *LegalPersonName) {
+				n.LocalNameIdentifiers = []LocalLegalPersonNameID{local}
+				n.PhoneticNameIdentifiers = []LocalLegalPersonNameID{local}
+			},
+		},
+		{
+			name:     "no names",
+			change:   func(n *LegalPersonName) { n.NameIdentifiers = nil },
+			failures: []failure{{"nameIdentifier", RuleMinItems}},
+		},
+		{
+			name: "invalid names",
+			change: func(n *LegalPersonName) {
+				n.NameIdentifiers = append(n.NameIdentifiers, LegalPersonNameID{LegalPersonNameIdentifierType: LegalPersonNameShort})
+				n.LocalNameIdentifiers = []LocalLegalPersonNameID{{LegalPersonName: "艾克美"}}
+				n.PhoneticNameIdentifiers = []LocalLegalPersonNameID{{LegalPersonNameIdentifierType: LegalPersonNameShort}}
+			},
+			failures: []failure{
+				{"nameIdentifier[1].legalPersonName", RuleRequired},
+				{"localNameIdentifier[0].legalPersonNameIdentifierType", RuleRequired},
+				{"phoneticNameIdentifier[0].legalPersonName", RuleRequired},
+			},
+		},
+		{
+			name: "repeated names",
+			change: func(n *LegalPersonName) {
+				n.NameIdentifiers = []LegalPersonNameID{id, id}
+				n.LocalNameIdentifiers = []LocalLegalPersonNameID{local, local}
+				n.PhoneticNameIdentifiers = []LocalLegalPersonNameID{local, local}
+			},
+			failures: []failure{
+				{"nameIdentifier[1]", RuleUniqueItems},
+				{"localNameIdentifier[1]", RuleUniqueItems},
+				{"phoneticNameIdentifier[1]", RuleUniqueItems},
+			},
+		},
+	}
+
+	testValidate(t, "legalPerson#/properties/name", valid, cases)
+}
+
+func TestLegalPersonNameIDValidate(t *testing.T) {
+	valid := func() LegalPersonNameID {
+		return LegalPersonNameID{LegalPersonName: "ACME", LegalPersonNameIdentifierType: LegalPersonNameLegal}
+	}
+
+	cases := []validationCase[LegalPersonNameID]{
+		{name: "valid"},
+		{
+			name:     "no name",
+			change:   func(n *LegalPersonNameID) { n.LegalPersonName = "" },
+			failures: []failure{{"legalPersonName", RuleRequired}},
+		},
+		{
+			name:     "no type",
+			change:   func(n *LegalPersonNameID) { n.LegalPersonNameIdentifierType = "" },
+			failures: []failure{{"legalPersonNameIdentifierType", RuleRequired}},
+		},
+		{
+			name:     "unknown type",
+			change:   func(n *LegalPersonNameID) { n.LegalPersonNameIdentifierType = "ALIA" },
+			failures: []failure{{"legalPersonNameIdentifierType", RuleCode}},
+		},
+	}
+	cases = append(cases, textCases("legalPersonName", 100, func(n *LegalPersonNameID, s string) { n.LegalPersonName = s })...)
+
+	testValidate(t, "legalPerson#/properties/name/properties/nameIdentifier/items", valid, cases)
+}
+
+func TestLocalLegalPersonNameIDValidate(t *testing.T) {
+	valid := func() LocalLegalPersonNameID {
+		return LocalLegalPersonNameID{LegalPersonName: "艾克美", LegalPersonNameIdentifierType: LegalPersonNameLegal}
+	}
+
+	cases := []validationCase[LocalLegalPersonNameID]{
+		{name: "valid"},
+		{
+			name:     "no name",
+			change:   func(n *LocalLegalPersonNameID) { n.LegalPersonName = "" },
+			failures: []failure{{"legalPersonName", RuleRequired}},
+		},
+		{
+			name:     "no type",
+			change:   func(n *LocalLegalPersonNameID) { n.LegalPersonNameIdentifierType = "" },
+			failures: []failure{{"legalPersonNameIdentifierType", RuleRequired}},
+		},
+		{
+			name:     "unknown type",
+			change:   func(n *LocalLegalPersonNameID) { n.LegalPersonNameIdentifierType = "legl" },
+			failures: []failure{{"legalPersonNameIdentifierType", RuleCode}},
+		},
+	}
+	cases = append(cases, localTextCases("legalPersonName", 100, func(n *LocalLegalPersonNameID, s string) { n.LegalPersonName = s })...)
+
+	testValidate(t, "legalPerson#/$defs/LocalLegalPersonNameID", valid, cases)
+}

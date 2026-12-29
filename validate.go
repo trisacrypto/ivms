@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // Validator is implemented by the types that can check themselves against the
@@ -165,6 +166,14 @@ func (v *validation) text(path, value string, limit int) {
 	}
 }
 
+// localText checks a value of the LocalMax100Text type, which holds up to limit
+// characters of any script.
+func (v *validation) localText(path, value string, limit int) {
+	if utf8.RuneCountInString(value) > limit {
+		v.fail(path, RuleMaxLength, "has more than %d characters", limit)
+	}
+}
+
 // countryCode checks the format of the CountryCode type. It does not check that
 // the code is assigned to a country.
 func (v *validation) countryCode(path, value string) {
@@ -179,6 +188,14 @@ func (v *validation) code[T ~string](path string, value T, codes []T) {
 	if value != "" && !slices.Contains(codes, value) {
 		v.fail(path, RuleCode, "%q is not a %T", value, value)
 	}
+}
+
+// items validates each value of a list, and checks that none is repeated.
+func (v *validation) items[T Validator](path string, list []T) {
+	for i, item := range list {
+		v.nested(indexPath(path, i), item)
+	}
+	v.uniqueItems(path, list)
 }
 
 // uniqueItems records a failure for each item of a list that repeats an earlier

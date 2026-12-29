@@ -1,6 +1,7 @@
 package ivms
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -40,7 +41,11 @@ func testValidate[T Validator](t *testing.T, definition string, valid func() T, 
 
 			err := value.Validate()
 			requireFailures(t, err, tc.failures...)
-			if definition != "" {
+
+			// The schema cannot check a value that has no JSON form.
+			if _, encodeErr := json.Marshal(value); encodeErr != nil {
+				require.Error(t, err, "a value that cannot be encoded should be invalid")
+			} else if definition != "" {
 				schemaErr := validateSchema(t, definition, value)
 				require.Equal(t, err == nil, schemaErr == nil, "the schema should agree: %v", schemaErr)
 			}
@@ -89,6 +94,21 @@ func textCases[T Validator](field string, limit int, set func(*T, string)) []val
 			name:     field + " with a control character",
 			change:   func(value *T) { set(value, "a\tb") },
 			failures: []failure{{field, RulePattern}},
+		},
+	}
+}
+
+// localTextCases checks a text field of up to limit characters of any script.
+func localTextCases[T Validator](field string, limit int, set func(*T, string)) []validationCase[T] {
+	return []validationCase[T]{
+		{
+			name:   field + " at its limit",
+			change: func(value *T) { set(value, strings.Repeat("字", limit)) },
+		},
+		{
+			name:     field + " too long",
+			change:   func(value *T) { set(value, strings.Repeat("字", limit+1)) },
+			failures: []failure{{field, RuleMaxLength}},
 		},
 	}
 }
