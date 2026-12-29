@@ -1,0 +1,42 @@
+{
+  "originator": {
+    "originatorPerson": [
+      {
+        "naturalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "primaryIdentifier": "Smith",
+                "nameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "customerIdentification": "1002390",
+          "dateAndPlaceOfBirth": {
+            "dateOfBirth": "1984-02-29"
+          }
+        }
+      }
+    ]
+  },
+  "beneficiary": {
+    "beneficiaryPerson": [
+      {
+        "naturalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "primaryIdentifier": "Jones",
+                "nameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "customerIdentification": "1002390"
+        }
+      }
+    ]
+  },
+  "payloadMetadata": {
+    "payloadVersion": "101.2023"
+  }
+}

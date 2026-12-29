@@ -1,0 +1,43 @@
+{
+  "originator": {
+    "originatorPerson": [
+      {
+        "naturalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "primaryIdentifier": "Smith",
+                "nameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "customerIdentification": "1002390"
+        }
+      }
+    ]
+  },
+  "beneficiary": {
+    "beneficiaryPerson": [
+      {
+        "naturalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "primaryIdentifier": "Jones",
+                "nameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "customerIdentification": "1002390"
+        },
+        "accountNumber": [
+          "12345",
+          "12345"
+        ]
+      }
+    ]
+  },
+  "payloadMetadata": {
+    "payloadVersion": "101.2023"
+  }
+}

@@ -1,6 +1,6 @@
 # Test data
 
-These files are test data for the IVMS 101.2023 package. They are copied from
+These files are test data for the IVMS 101.2023 package. The schema and examples are copied from
 [trisacrypto/ivms101](https://github.com/trisacrypto/ivms101) at commit `fe83442a9a2ef93a754036e10a64cf28abf409b760039ee22c92772844db96cb`, the committed `HEAD` of that repository.
 
 - `ivms101.bundle.json` is the IVMS 101.2023 JSON schema, bundled into one self-contained file.
@@ -28,6 +28,19 @@ Don't edit these files by hand. To update them:
 5. Run `go test ./...` in this repository. If `business_example_001.json` fails with `C11`, upstream still has the wrong LEI, so replace it again as described above.
 
 `examples/ivmsvalidator.json` fails schema validation. The upstream README documents that it is a subset of the standard from 21 Analytics, so do not treat it as a valid message.
+
+## Fixtures for this package
+
+`valid/` and `invalid/` are written for this package, so edit them by hand.
+
+Each file in `valid/` is a whole payload that uses a part of IVMS 101.2023: the `TXID` identifier type, the `XX` country code, payload version `101`, and a transfer path of intermediary VASPs.
+
+Each file in `invalid/` is a whole payload that breaks one rule. Its name starts with the rule that `Validate` reports, such as `C11-lei-checksum.json`. Two kinds of file differ:
+
+- The `enum`, `date`, and `oneOf` files are rejected while decoding, so they never reach `Validate`.
+- A sequence number with more than 18 digits is also past the end of its path, so `range-sequence.json` breaks C12 too.
+
+To add a file, list what it should fail with in `fixtures_test.go`. The test fails if a file is not listed, or a rule has no file.
 
 ## TRISA fixtures
 
