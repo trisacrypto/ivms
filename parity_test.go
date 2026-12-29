@@ -101,7 +101,7 @@ func TestValidateSchemaParity(t *testing.T) {
 	require.NotZero(t, invalid, "some changes should make a payload invalid")
 	require.Subset(t, slices.Collect(maps.Keys(broken)), []Rule{
 		RuleRequired, RulePattern, RuleMinItems, RuleMaxItems, RuleUniqueItems, RuleOneOf, RuleC1, RuleC2, RuleC3,
-		RuleC4, RuleC5, RuleC6, RuleC8,
+		RuleC4, RuleC5, RuleC6, RuleC7, RuleC8, RuleC9,
 	}, "the changes should reach the rules that a JSON message can break")
 }
 
@@ -256,18 +256,19 @@ const removed = "\x00removed"
 
 // mutations are the changes made to each value of a fixture.
 var mutations = map[string]func(any) (any, bool){
-	"remove":                func(any) (any, bool) { return removed, true },
-	"long text":             replaceString(strings.Repeat("A", 600)),
-	"non-ASCII text":        replaceString("Zürich"),
-	"lowercase text":        replaceString("us"),
-	"empty list":            changeList(func([]any) []any { return []any{} }),
-	"repeated item":         changeList(func(list []any) []any { return append(list, list[0]) }),
-	"many items":            changeList(manyItems),
-	"keep only names":       keepOnly("name"),
-	"future birth":          replaceMember("dateOfBirth", "1984-02-29", "9999-12-31"),
-	"unassigned code":       replaceString("ZZ"),
-	"no legal name":         replaceMember("legalPersonNameIdentifierType", "LEGL", "TRAD"),
-	"no natural legal name": replaceMember("nameIdentifierType", "LEGL", "ALIA"),
+	"remove":                  func(any) (any, bool) { return removed, true },
+	"long text":               replaceString(strings.Repeat("A", 600)),
+	"non-ASCII text":          replaceString("Zürich"),
+	"lowercase text":          replaceString("us"),
+	"empty list":              changeList(func([]any) []any { return []any{} }),
+	"repeated item":           changeList(func(list []any) []any { return append(list, list[0]) }),
+	"many items":              changeList(manyItems),
+	"keep only names":         keepOnly("name"),
+	"future birth":            replaceMember("dateOfBirth", "1984-02-29", "9999-12-31"),
+	"natural identifier type": replaceMember("nationalIdentifierType", "RAID", "CCPT"),
+	"unassigned code":         replaceString("ZZ"),
+	"no legal name":           replaceMember("legalPersonNameIdentifierType", "LEGL", "TRAD"),
+	"no natural legal name":   replaceMember("nameIdentifierType", "LEGL", "ALIA"),
 	"add address lines": addMember("streetName", "addressLine",
 		[]any{"24 Potential Street"}),
 }

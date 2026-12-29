@@ -415,7 +415,13 @@ func TestOriginatorValidate(t *testing.T) {
 		}}}
 	}
 	address := Address{AddressType: AddressTypeGeographic, AddressLine: []string{"24 Potential Street"}, Country: "US"}
-	identification := NationalIdentification{NationalIdentifierType: NationalIdentifierMisc, NationalIdentifier: "446005"}
+	identification := NationalIdentification{
+		NationalIdentifierType: NationalIdentifierMisc,
+		NationalIdentifier:     "446005",
+		RegistrationAuthority:  "RA000553",
+	}
+	home := address
+	home.AddressType = AddressTypeHome
 
 	// use replaces the originator with a changed person.
 	use := func(person func() Person, change func(*Person)) func(*Originator) {
@@ -450,6 +456,22 @@ func TestOriginatorValidate(t *testing.T) {
 		{
 			name:   "legal person with an address",
 			change: use(legal, func(p *Person) { p.LegalPerson.GeographicAddresses = []Address{address} }),
+		},
+		{
+			name:     "legal person with only a home address",
+			change:   use(legal, func(p *Person) { p.LegalPerson.GeographicAddresses = []Address{home} }),
+			failures: []failure{{"originatorPerson[0].legalPerson", RuleC4}},
+		},
+		{
+			name:   "legal person with a geographic address among others",
+			change: use(legal, func(p *Person) { p.LegalPerson.GeographicAddresses = []Address{home, address} }),
+		},
+		{
+			name: "legal person with a home address and a customer identification",
+			change: use(legal, func(p *Person) {
+				p.LegalPerson.GeographicAddresses = []Address{home}
+				p.LegalPerson.CustomerIdentification = "1002390"
+			}),
 		},
 		{
 			name:   "legal person with a national identification",

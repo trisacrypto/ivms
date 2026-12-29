@@ -92,7 +92,7 @@ const (
 	RuleC3 Rule = "C3"
 
 	// RuleC4 is OriginatorInformationLegalPerson: a legal person originator
-	// needs an address or an identification.
+	// needs a geographic address or an identification.
 	RuleC4 Rule = "C4"
 
 	// RuleC5 is LegalNamePresentLegalPerson: a legal person needs a name of type
@@ -103,9 +103,18 @@ const (
 	// type LEGL.
 	RuleC6 Rule = "C6"
 
+	// RuleC7 is ValidNationalIdentifierLegalPerson: a legal person is only
+	// identified by some types of national identifier.
+	RuleC7 Rule = "C7"
+
 	// RuleC8 is ValidAddress: an address needs address lines, or a street name
 	// with a building name or number.
 	RuleC8 Rule = "C8"
+
+	// RuleC9 is CompleteNationalIdentifierLegalPerson: the national identifier of
+	// a legal person has no country of issue, and has a registration authority
+	// unless it is an LEI.
+	RuleC9 Rule = "C9"
 )
 
 // ruleErrors maps each rule to the error that [errors.Is] matches for it.
@@ -126,7 +135,9 @@ var ruleErrors = map[Rule]error{
 	RuleC4:          ErrOriginatorInformation,
 	RuleC5:          ErrNoLegalName,
 	RuleC6:          ErrNoLegalName,
+	RuleC7:          ErrLegalPersonIdentification,
 	RuleC8:          ErrInvalidAddress,
+	RuleC9:          ErrLegalPersonIdentification,
 }
 
 //===========================================================================

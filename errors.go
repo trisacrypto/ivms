@@ -62,6 +62,10 @@ var (
 	// name identifiers.
 	ErrNoLegalName = errors.New("an IVMS 101 person needs a legal name")
 
+	// ErrLegalPersonIdentification is reported for a national identification that
+	// a legal person may not have.
+	ErrLegalPersonIdentification = errors.New("invalid national identification of an IVMS 101 legal person")
+
 	// ErrInvalidAddress is reported for an address that does not have exactly one
 	// of the forms that IVMS 101 accepts.
 	ErrInvalidAddress = errors.New("invalid IVMS 101 address")

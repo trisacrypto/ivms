@@ -2,6 +2,7 @@ package ivms
 
 import (
 	"fmt"
+	"slices"
 
 	"go.trisa.dev/ivms/pb"
 )
@@ -73,9 +74,46 @@ func (p LegalPerson) Validate() error {
 	v.text("customerIdentification", p.CustomerIdentification, 50)
 	if p.NationalIdentification != nil {
 		v.nested("nationalIdentification", p.NationalIdentification)
+		v.legalIdentification("nationalIdentification", *p.NationalIdentification)
 	}
 	v.countryCode("countryOfRegistration", p.CountryOfRegistration, ValidCountryCodeOrXX)
 	return v.err()
+}
+
+// legalIdentifierTypes are the types of national identifier that may identify a
+// legal person.
+var legalIdentifierTypes = []NationalIdentifierTypeCode{
+	NationalIdentifierRegistrationAuthority,
+	NationalIdentifierMisc,
+	NationalIdentifierLEI,
+	NationalIdentifierTax,
+}
+
+// legalIdentification checks the national identification of a legal person,
+// which are the C7 and C9 constraints.
+func (v *validation) legalIdentification(path string, id NationalIdentification) {
+	if id.CountryOfIssue != "" {
+		v.fail(joinPath(path, "countryOfIssue"), RuleC9, "a legal person cannot have a country of issue")
+	}
+
+	// A missing or unknown type is reported by its own check, and says nothing
+	// about which other values are needed.
+	kind := id.NationalIdentifierType
+	if !slices.Contains(nationalIdentifierTypeCodes, kind) {
+		return
+	}
+
+	if !slices.Contains(legalIdentifierTypes, kind) {
+		v.fail(joinPath(path, "nationalIdentifierType"), RuleC7, "%q cannot identify a legal person", kind)
+	}
+
+	authority := joinPath(path, "registrationAuthority")
+	switch lei := kind == NationalIdentifierLEI; {
+	case lei && id.RegistrationAuthority != "":
+		v.fail(authority, RuleC9, "an LEI cannot have a registration authority")
+	case !lei && id.RegistrationAuthority == "":
+		v.fail(authority, RuleC9, "is required unless the identifier is an LEI")
+	}
 }
 
 // Validate checks the names against the schema, returning [ValidationErrors] if

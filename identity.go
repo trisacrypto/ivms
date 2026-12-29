@@ -3,6 +3,7 @@ package ivms
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"go.trisa.dev/ivms/pb"
 )
@@ -123,6 +124,10 @@ func (o Originator) Validate() error {
 	return v.err()
 }
 
+// otherAddressMessage is the C4 failure of a legal person whose addresses are
+// not geographic. The schema's keywords accept any type of address.
+const otherAddressMessage = "an originator's address must be of type GEOG, unless they have a customer or national identification"
+
 // originatorInformation checks that there is enough information to identify an
 // originator, which are the C1 and C4 constraints.
 func (v *validation) originatorInformation(path string, person Person) {
@@ -135,9 +140,15 @@ func (v *validation) originatorInformation(path string, person Person) {
 	}
 
 	if p := person.LegalPerson; p != nil {
-		if len(p.GeographicAddresses) == 0 && p.CustomerIdentification == "" && p.NationalIdentification == nil {
-			v.fail(joinPath(path, "legalPerson"), RuleC4,
-				"an originator needs an address, or a customer or national identification")
+		geographic := slices.ContainsFunc(p.GeographicAddresses, func(a Address) bool {
+			return a.AddressType == AddressTypeGeographic
+		})
+		if !geographic && p.CustomerIdentification == "" && p.NationalIdentification == nil {
+			message := "an originator needs a geographic address, or a customer or national identification"
+			if len(p.GeographicAddresses) > 0 {
+				message = otherAddressMessage
+			}
+			v.fail(joinPath(path, "legalPerson"), RuleC4, "%s", message)
 		}
 	}
 }

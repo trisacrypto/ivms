@@ -350,3 +350,58 @@ func TestLocalLegalPersonNameIDValidate(t *testing.T) {
 
 	testValidate(t, "legalPerson#/$defs/LocalLegalPersonNameID", valid, cases)
 }
+
+// TestLegalPersonIdentification checks the C7 and C9 constraints.
+func TestLegalPersonIdentification(t *testing.T) {
+	const (
+		kindPath      = "nationalIdentification.nationalIdentifierType"
+		countryPath   = "nationalIdentification.countryOfIssue"
+		authorityPath = "nationalIdentification.registrationAuthority"
+	)
+
+	valid := fullLegalPerson
+	// use replaces the identification of the person.
+	use := func(kind NationalIdentifierTypeCode, authority string) func(*LegalPerson) {
+		return func(p *LegalPerson) {
+			p.NationalIdentification = &NationalIdentification{
+				NationalIdentifierType: kind,
+				NationalIdentifier:     "52990000000000000196",
+				RegistrationAuthority:  authority,
+			}
+		}
+	}
+
+	cases := []validationCase[LegalPerson]{
+		{name: "registration authority identifier", change: use(NationalIdentifierRegistrationAuthority, "RA000553")},
+		{name: "miscellaneous identifier", change: use(NationalIdentifierMisc, "RA000553")},
+		{name: "tax identifier", change: use(NationalIdentifierTax, "RA000553")},
+		{name: "LEI", change: use(NationalIdentifierLEI, "")},
+		{
+			name:     "type for natural persons",
+			change:   use(NationalIdentifierPassport, "RA000553"),
+			failures: []failure{{kindPath, RuleC7}},
+		},
+		{
+			name:     "no registration authority",
+			change:   use(NationalIdentifierTax, ""),
+			failures: []failure{{authorityPath, RuleC9}},
+		},
+		{
+			name:     "LEI with a registration authority",
+			change:   use(NationalIdentifierLEI, "RA000553"),
+			failures: []failure{{authorityPath, RuleC9}},
+		},
+		{
+			name:     "country of issue",
+			change:   func(p *LegalPerson) { p.NationalIdentification.CountryOfIssue = "US" },
+			failures: []failure{{countryPath, RuleC9}},
+		},
+		{
+			name:     "unknown type",
+			change:   use("NOPE", ""),
+			failures: []failure{{kindPath, RuleCode}},
+		},
+	}
+
+	testValidate(t, "legalPerson", valid, cases)
+}

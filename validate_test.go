@@ -30,7 +30,7 @@ type validationCase[T Validator] struct {
 
 // commentRules are the rules that the schema only describes in its comments, so
 // the schema accepts values that break them.
-var commentRules = []Rule{RuleC2, RuleC3, RuleC5, RuleC6}
+var commentRules = []Rule{RuleC2, RuleC3, RuleC5, RuleC6, RuleC7, RuleC9}
 
 // brokeKeywords reports whether a validation error has a failure of a rule that
 // the schema states with its keywords, so that the schema must also reject the
@@ -38,7 +38,8 @@ var commentRules = []Rule{RuleC2, RuleC3, RuleC5, RuleC6}
 func brokeKeywords(err error) bool {
 	errs, _ := errors.AsType[ValidationErrors](err)
 	return slices.ContainsFunc(errs, func(e *FieldError) bool {
-		return !slices.Contains(commentRules, e.Rule)
+		// C4 is only in part stated by the keywords.
+		return !slices.Contains(commentRules, e.Rule) && e.Message != otherAddressMessage
 	})
 }
 
@@ -182,7 +183,9 @@ func TestRuleErrors(t *testing.T) {
 		{RuleC4, ErrOriginatorInformation},
 		{RuleC5, ErrNoLegalName},
 		{RuleC6, ErrNoLegalName},
+		{RuleC7, ErrLegalPersonIdentification},
 		{RuleC8, ErrInvalidAddress},
+		{RuleC9, ErrLegalPersonIdentification},
 	}
 
 	require.Len(t, ruleErrors, len(testCases), "every rule with an error should be tested")
