@@ -57,6 +57,42 @@ Some old data does not load, and returns an error instead:
 
 The new types are plain Go structs with the field names of the IVMS 101.2023 JSON schema. The protocol buffer types are in the [`pb` package](README.md#protocol-buffers), and every payload type converts to and from them with `Proto` and `FromProto`.
 
+This table gives the replacement in `ivms` for each type in `trisa`. The [helpers](#helpers) and [errors](#errors) tables cover `Validator`, `ValidationErrors`, `FieldError`, and `WrappedError`.
+
+| `trisa` | `ivms` |
+|---|---|
+| `IdentityPayload` | `IdentityPayload` |
+| `Originator` | `Originator` |
+| `Beneficiary` | `Beneficiary` |
+| `OriginatingVasp` | `OriginatingVASP` |
+| `BeneficiaryVasp` | `BeneficiaryVASP` |
+| `IntermediaryVasp` | `IntermediaryVASP` |
+| `TransferPath` | `TransferPath` |
+| `PayloadMetadata` | `PayloadMetadata` |
+| `Person` | `Person` |
+| `Person_NaturalPerson` | None: set `Person.NaturalPerson` |
+| `Person_LegalPerson` | None: set `Person.LegalPerson` |
+| `NaturalPerson` | `NaturalPerson` |
+| `NaturalPersonName` | `NaturalPersonName` |
+| `NaturalPersonNameId` | `NaturalPersonNameID` |
+| `LocalNaturalPersonNameId` | `LocalNaturalPersonNameID` |
+| `Address` | `Address` |
+| `DateAndPlaceOfBirth` | `DateAndPlaceOfBirth` |
+| `NationalIdentification` | `NationalIdentification` |
+| `LegalPerson` | `LegalPerson` |
+| `LegalPersonName` | `LegalPersonName` |
+| `LegalPersonNameId` | `LegalPersonNameID` |
+| `LocalLegalPersonNameId` | `LocalLegalPersonNameID` |
+| `NaturalPersonNameTypeCode` | `NaturalPersonNameTypeCode`, a string rather than a number |
+| `LegalPersonNameTypeCode` | `LegalPersonNameTypeCode`, a string rather than a number |
+| `AddressTypeCode` | `AddressTypeCode`, a string rather than a number |
+| `NationalIdentifierTypeCode` | `NationalIdentifierTypeCode`, a string rather than a number |
+| `TransliterationMethodCode` | `TransliterationMethodCode`, a string rather than a number |
+
+Every message type in the first column, from `IdentityPayload` to `LocalLegalPersonNameId`, is also in the `pb` package under its old name, as are the five code types. So are their getters, the long enum constants such as `AddressTypeCode_ADDRESS_TYPE_CODE_HOME`, the `_name` and `_value` maps, and the `File_ivms101_…` descriptors. Use them where you need the protocol buffers themselves.
+
+The types also differ in these ways:
+
 | `trisa` | `ivms` |
 |---|---|
 | Pointers to nested messages, and getters such as `GetName()` | Values, and pointers only for optional parts. There are no getters |
