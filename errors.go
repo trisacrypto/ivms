@@ -15,8 +15,8 @@ var (
 	// of a natural person or a legal person.
 	ErrInvalidPerson = errors.New("a person must be exactly one of a natural or legal person")
 
-	// ErrConflictingValues is returned when converting a message that gives more
-	// than one value for a field that holds one.
+	// ErrConflictingValues is returned when converting a message or loading
+	// legacy JSON that gives more than one value for a field that holds one.
 	ErrConflictingValues = errors.New("conflicting IVMS 101 values")
 
 	// ErrNoPerson is returned when converting a message that has account numbers
