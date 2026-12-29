@@ -2,6 +2,7 @@ package ivms
 
 import (
 	"fmt"
+	"time"
 
 	"go.trisa.dev/ivms/pb"
 )
@@ -54,13 +55,24 @@ func (n NationalIdentification) Validate() error {
 	return v.err()
 }
 
+// now is the clock that dates are compared against. Tests replace it.
+var now = time.Now
+
 // Validate checks the date and place of birth against the schema, returning
-// [ValidationErrors] if it is not valid.
+// [ValidationErrors] if it is not valid. The date of birth must be before the
+// current date in UTC.
 func (d DateAndPlaceOfBirth) Validate() error {
 	var v validation
 	v.required("dateOfBirth", !d.DateOfBirth.IsZero())
 	if _, err := d.DateOfBirth.MarshalText(); err != nil {
 		v.fail("dateOfBirth", RuleDate, "cannot be written as YYYY-MM-DD")
+	} else if !d.DateOfBirth.IsZero() {
+		// Both are taken as days at midnight UTC, so that the time of day and
+		// time zone of the date of birth do not matter.
+		born, today := NewDate(d.DateOfBirth.Date()), NewDate(now().UTC().Date())
+		if !born.Before(today.Time) {
+			v.fail("dateOfBirth", RuleC2, "must be before the current date")
+		}
 	}
 
 	v.required("placeOfBirth", d.PlaceOfBirth != "")

@@ -84,6 +84,9 @@ const (
 	// needs an address, an identification, or a date and place of birth.
 	RuleC1 Rule = "C1"
 
+	// RuleC2 is DateInPast: a date of birth must be before the current date.
+	RuleC2 Rule = "C2"
+
 	// RuleC4 is OriginatorInformationLegalPerson: a legal person originator
 	// needs an address or an identification.
 	RuleC4 Rule = "C4"
@@ -114,6 +117,7 @@ var ruleErrors = map[Rule]error{
 	RuleRange:       ErrOutOfRange,
 	RuleOneOf:       ErrInvalidPerson,
 	RuleC1:          ErrOriginatorInformation,
+	RuleC2:          ErrDateNotPast,
 	RuleC4:          ErrOriginatorInformation,
 	RuleC5:          ErrNoLegalName,
 	RuleC6:          ErrNoLegalName,

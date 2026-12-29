@@ -52,6 +52,9 @@ var (
 	// information that IVMS 101 requires to identify them.
 	ErrOriginatorInformation = errors.New("not enough information to identify the originator")
 
+	// ErrDateNotPast is reported for a date that must be in the past and is not.
+	ErrDateNotPast = errors.New("IVMS 101 date is not in the past")
+
 	// ErrNoLegalName is reported for a person without a legal name among their
 	// name identifiers.
 	ErrNoLegalName = errors.New("an IVMS 101 person needs a legal name")
