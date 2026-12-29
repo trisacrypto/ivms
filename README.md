@@ -1,6 +1,8 @@
 # IVMS
 
-The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. The module is in early development and is built in stages. It currently provides the Go types with JSON and MsgPack serialization, validation against the JSON schema and the IVMS 101.2023 constraints C1–C12, the protocol buffers and conversion to and from them, storage in SQL databases, loading of data written by TRISA's `pkg/ivms101`, the reference data for country and registration authority codes, and the JSON schema with its test data.
+The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](https://intervasp.org), the InterVASP Messaging Standard that VASPs use to send originator and beneficiary information with travel rule transactions. It currently provides the Go types with JSON and MsgPack serialization, validation against the JSON schema and the IVMS 101.2023 constraints C1–C12, the protocol buffers and conversion to and from them, storage in SQL databases, loading of data written by TRISA's `pkg/ivms101`, the reference data for country and registration authority codes, and the JSON schema with its test data.
+
+An agentic conformance audit against the PDF version of the specification was conducted and can be found in [CONFORMANCE.md](CONFORMANCE.md). As we continue to seek clarification from the specification on those findings, we will update the codebase to match. Please open an issue if there are any findings or conformance requirements that are blocking your development.
 
 ## Contents
 

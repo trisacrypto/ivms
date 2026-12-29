@@ -32,3 +32,6 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# The IVMS 101.2023 standard, downloaded for the audit in CONFORMANCE.md
+ivms101.2023.pdf
