@@ -57,6 +57,7 @@
     "datatypes",
     "descriptorpb",
     "DRLC",
+    "Errorf",
     "FIIN",
     "geor",
     "GLEIF",
