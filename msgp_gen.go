@@ -8,6 +8,11 @@ import (
 	"github.com/tinylib/msgp/msgp"
 )
 
+// Size limits for msgp deserialization
+const (
+	zf6ce1d47limitArrays = 10000
+)
+
 // DecodeMsg implements msgp.Decodable
 func (z *Address) DecodeMsg(dc *msgp.Reader) (err error) {
 	var field []byte
@@ -123,6 +128,10 @@ func (z *Address) DecodeMsg(dc *msgp.Reader) (err error) {
 			zb0003, err = dc.ReadArrayHeader()
 			if err != nil {
 				err = msgp.WrapError(err, "AddressLine")
+				return
+			}
+			if zb0003 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
 				return
 			}
 			if cap(z.AddressLine) >= int(zb0003) {
@@ -704,6 +713,10 @@ func (z *Address) UnmarshalMsg(bts []byte) (o []byte, err error) {
 				err = msgp.WrapError(err, "AddressLine")
 				return
 			}
+			if zb0003 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
+				return
+			}
 			if cap(z.AddressLine) >= int(zb0003) {
 				z.AddressLine = (z.AddressLine)[:zb0003]
 			} else {
@@ -855,6 +868,10 @@ func (z *Beneficiary) DecodeMsg(dc *msgp.Reader) (err error) {
 					err = msgp.WrapError(err, "BeneficiaryPersons")
 					return
 				}
+				if zb0002 > zf6ce1d47limitArrays {
+					err = msgp.ErrLimitExceeded
+					return
+				}
 				if z.BeneficiaryPersons != nil && cap(z.BeneficiaryPersons) >= int(zb0002) {
 					z.BeneficiaryPersons = (z.BeneficiaryPersons)[:zb0002]
 				} else {
@@ -957,6 +974,10 @@ func (z *Beneficiary) UnmarshalMsg(bts []byte) (o []byte, err error) {
 				zb0002, bts, err = msgp.ReadArrayHeaderBytes(bts)
 				if err != nil {
 					err = msgp.WrapError(err, "BeneficiaryPersons")
+					return
+				}
+				if zb0002 > zf6ce1d47limitArrays {
+					err = msgp.ErrLimitExceeded
 					return
 				}
 				if z.BeneficiaryPersons != nil && cap(z.BeneficiaryPersons) >= int(zb0002) {
@@ -1383,6 +1404,10 @@ func (z *IdentityPayload) DecodeMsg(dc *msgp.Reader) (err error) {
 							err = msgp.WrapError(err, "Originator", "OriginatorPersons")
 							return
 						}
+						if zb0003 > zf6ce1d47limitArrays {
+							err = msgp.ErrLimitExceeded
+							return
+						}
 						if z.Originator.OriginatorPersons != nil && cap(z.Originator.OriginatorPersons) >= int(zb0003) {
 							z.Originator.OriginatorPersons = (z.Originator.OriginatorPersons)[:zb0003]
 						} else {
@@ -1432,6 +1457,10 @@ func (z *IdentityPayload) DecodeMsg(dc *msgp.Reader) (err error) {
 						zb0005, err = dc.ReadArrayHeader()
 						if err != nil {
 							err = msgp.WrapError(err, "Beneficiary", "BeneficiaryPersons")
+							return
+						}
+						if zb0005 > zf6ce1d47limitArrays {
+							err = msgp.ErrLimitExceeded
 							return
 						}
 						if z.Beneficiary.BeneficiaryPersons != nil && cap(z.Beneficiary.BeneficiaryPersons) >= int(zb0005) {
@@ -1568,6 +1597,10 @@ func (z *IdentityPayload) DecodeMsg(dc *msgp.Reader) (err error) {
 						zb0009, err = dc.ReadArrayHeader()
 						if err != nil {
 							err = msgp.WrapError(err, "TransferPath", "TransferPath")
+							return
+						}
+						if zb0009 > zf6ce1d47limitArrays {
+							err = msgp.ErrLimitExceeded
 							return
 						}
 						if cap(z.TransferPath.TransferPath) >= int(zb0009) {
@@ -2030,6 +2063,10 @@ func (z *IdentityPayload) UnmarshalMsg(bts []byte) (o []byte, err error) {
 							err = msgp.WrapError(err, "Originator", "OriginatorPersons")
 							return
 						}
+						if zb0003 > zf6ce1d47limitArrays {
+							err = msgp.ErrLimitExceeded
+							return
+						}
 						if z.Originator.OriginatorPersons != nil && cap(z.Originator.OriginatorPersons) >= int(zb0003) {
 							z.Originator.OriginatorPersons = (z.Originator.OriginatorPersons)[:zb0003]
 						} else {
@@ -2075,6 +2112,10 @@ func (z *IdentityPayload) UnmarshalMsg(bts []byte) (o []byte, err error) {
 						zb0005, bts, err = msgp.ReadArrayHeaderBytes(bts)
 						if err != nil {
 							err = msgp.WrapError(err, "Beneficiary", "BeneficiaryPersons")
+							return
+						}
+						if zb0005 > zf6ce1d47limitArrays {
+							err = msgp.ErrLimitExceeded
 							return
 						}
 						if z.Beneficiary.BeneficiaryPersons != nil && cap(z.Beneficiary.BeneficiaryPersons) >= int(zb0005) {
@@ -2208,6 +2249,10 @@ func (z *IdentityPayload) UnmarshalMsg(bts []byte) (o []byte, err error) {
 						zb0009, bts, err = msgp.ReadArrayHeaderBytes(bts)
 						if err != nil {
 							err = msgp.WrapError(err, "TransferPath", "TransferPath")
+							return
+						}
+						if zb0009 > zf6ce1d47limitArrays {
+							err = msgp.ErrLimitExceeded
 							return
 						}
 						if cap(z.TransferPath.TransferPath) >= int(zb0009) {
@@ -2476,6 +2521,10 @@ func (z *LegalPerson) DecodeMsg(dc *msgp.Reader) (err error) {
 				err = msgp.WrapError(err, "GeographicAddresses")
 				return
 			}
+			if zb0002 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
+				return
+			}
 			if cap(z.GeographicAddresses) >= int(zb0002) {
 				z.GeographicAddresses = (z.GeographicAddresses)[:zb0002]
 			} else {
@@ -2740,6 +2789,10 @@ func (z *LegalPerson) UnmarshalMsg(bts []byte) (o []byte, err error) {
 				err = msgp.WrapError(err, "GeographicAddresses")
 				return
 			}
+			if zb0002 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
+				return
+			}
 			if cap(z.GeographicAddresses) >= int(zb0002) {
 				z.GeographicAddresses = (z.GeographicAddresses)[:zb0002]
 			} else {
@@ -2842,6 +2895,10 @@ func (z *LegalPersonName) DecodeMsg(dc *msgp.Reader) (err error) {
 					err = msgp.WrapError(err, "NameIdentifiers")
 					return
 				}
+				if zb0002 > zf6ce1d47limitArrays {
+					err = msgp.ErrLimitExceeded
+					return
+				}
 				if z.NameIdentifiers != nil && cap(z.NameIdentifiers) >= int(zb0002) {
 					z.NameIdentifiers = (z.NameIdentifiers)[:zb0002]
 				} else {
@@ -2899,6 +2956,10 @@ func (z *LegalPersonName) DecodeMsg(dc *msgp.Reader) (err error) {
 				err = msgp.WrapError(err, "LocalNameIdentifiers")
 				return
 			}
+			if zb0005 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
+				return
+			}
 			if cap(z.LocalNameIdentifiers) >= int(zb0005) {
 				z.LocalNameIdentifiers = (z.LocalNameIdentifiers)[:zb0005]
 			} else {
@@ -2953,6 +3014,10 @@ func (z *LegalPersonName) DecodeMsg(dc *msgp.Reader) (err error) {
 			zb0008, err = dc.ReadArrayHeader()
 			if err != nil {
 				err = msgp.WrapError(err, "PhoneticNameIdentifiers")
+				return
+			}
+			if zb0008 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
 				return
 			}
 			if cap(z.PhoneticNameIdentifiers) >= int(zb0008) {
@@ -3284,6 +3349,10 @@ func (z *LegalPersonName) UnmarshalMsg(bts []byte) (o []byte, err error) {
 					err = msgp.WrapError(err, "NameIdentifiers")
 					return
 				}
+				if zb0002 > zf6ce1d47limitArrays {
+					err = msgp.ErrLimitExceeded
+					return
+				}
 				if z.NameIdentifiers != nil && cap(z.NameIdentifiers) >= int(zb0002) {
 					z.NameIdentifiers = (z.NameIdentifiers)[:zb0002]
 				} else {
@@ -3342,6 +3411,10 @@ func (z *LegalPersonName) UnmarshalMsg(bts []byte) (o []byte, err error) {
 				err = msgp.WrapError(err, "LocalNameIdentifiers")
 				return
 			}
+			if zb0005 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
+				return
+			}
 			if cap(z.LocalNameIdentifiers) >= int(zb0005) {
 				z.LocalNameIdentifiers = (z.LocalNameIdentifiers)[:zb0005]
 			} else {
@@ -3397,6 +3470,10 @@ func (z *LegalPersonName) UnmarshalMsg(bts []byte) (o []byte, err error) {
 			zb0008, bts, err = msgp.ReadArrayHeaderBytes(bts)
 			if err != nil {
 				err = msgp.WrapError(err, "PhoneticNameIdentifiers")
+				return
+			}
+			if zb0008 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
 				return
 			}
 			if cap(z.PhoneticNameIdentifiers) >= int(zb0008) {
@@ -4461,6 +4538,10 @@ func (z *NaturalPerson) DecodeMsg(dc *msgp.Reader) (err error) {
 				err = msgp.WrapError(err, "GeographicAddresses")
 				return
 			}
+			if zb0002 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
+				return
+			}
 			if cap(z.GeographicAddresses) >= int(zb0002) {
 				z.GeographicAddresses = (z.GeographicAddresses)[:zb0002]
 			} else {
@@ -4850,6 +4931,10 @@ func (z *NaturalPerson) UnmarshalMsg(bts []byte) (o []byte, err error) {
 				err = msgp.WrapError(err, "GeographicAddresses")
 				return
 			}
+			if zb0002 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
+				return
+			}
 			if cap(z.GeographicAddresses) >= int(zb0002) {
 				z.GeographicAddresses = (z.GeographicAddresses)[:zb0002]
 			} else {
@@ -5016,6 +5101,10 @@ func (z *NaturalPersonName) DecodeMsg(dc *msgp.Reader) (err error) {
 					err = msgp.WrapError(err, "NameIdentifiers")
 					return
 				}
+				if zb0002 > zf6ce1d47limitArrays {
+					err = msgp.ErrLimitExceeded
+					return
+				}
 				if z.NameIdentifiers != nil && cap(z.NameIdentifiers) >= int(zb0002) {
 					z.NameIdentifiers = (z.NameIdentifiers)[:zb0002]
 				} else {
@@ -5036,6 +5125,10 @@ func (z *NaturalPersonName) DecodeMsg(dc *msgp.Reader) (err error) {
 				err = msgp.WrapError(err, "LocalNameIdentifiers")
 				return
 			}
+			if zb0003 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
+				return
+			}
 			if cap(z.LocalNameIdentifiers) >= int(zb0003) {
 				z.LocalNameIdentifiers = (z.LocalNameIdentifiers)[:zb0003]
 			} else {
@@ -5053,6 +5146,10 @@ func (z *NaturalPersonName) DecodeMsg(dc *msgp.Reader) (err error) {
 			zb0004, err = dc.ReadArrayHeader()
 			if err != nil {
 				err = msgp.WrapError(err, "PhoneticNameIdentifiers")
+				return
+			}
+			if zb0004 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
 				return
 			}
 			if cap(z.PhoneticNameIdentifiers) >= int(zb0004) {
@@ -5257,6 +5354,10 @@ func (z *NaturalPersonName) UnmarshalMsg(bts []byte) (o []byte, err error) {
 					err = msgp.WrapError(err, "NameIdentifiers")
 					return
 				}
+				if zb0002 > zf6ce1d47limitArrays {
+					err = msgp.ErrLimitExceeded
+					return
+				}
 				if z.NameIdentifiers != nil && cap(z.NameIdentifiers) >= int(zb0002) {
 					z.NameIdentifiers = (z.NameIdentifiers)[:zb0002]
 				} else {
@@ -5277,6 +5378,10 @@ func (z *NaturalPersonName) UnmarshalMsg(bts []byte) (o []byte, err error) {
 				err = msgp.WrapError(err, "LocalNameIdentifiers")
 				return
 			}
+			if zb0003 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
+				return
+			}
 			if cap(z.LocalNameIdentifiers) >= int(zb0003) {
 				z.LocalNameIdentifiers = (z.LocalNameIdentifiers)[:zb0003]
 			} else {
@@ -5294,6 +5399,10 @@ func (z *NaturalPersonName) UnmarshalMsg(bts []byte) (o []byte, err error) {
 			zb0004, bts, err = msgp.ReadArrayHeaderBytes(bts)
 			if err != nil {
 				err = msgp.WrapError(err, "PhoneticNameIdentifiers")
+				return
+			}
+			if zb0004 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
 				return
 			}
 			if cap(z.PhoneticNameIdentifiers) >= int(zb0004) {
@@ -5770,6 +5879,10 @@ func (z *Originator) DecodeMsg(dc *msgp.Reader) (err error) {
 					err = msgp.WrapError(err, "OriginatorPersons")
 					return
 				}
+				if zb0002 > zf6ce1d47limitArrays {
+					err = msgp.ErrLimitExceeded
+					return
+				}
 				if z.OriginatorPersons != nil && cap(z.OriginatorPersons) >= int(zb0002) {
 					z.OriginatorPersons = (z.OriginatorPersons)[:zb0002]
 				} else {
@@ -5872,6 +5985,10 @@ func (z *Originator) UnmarshalMsg(bts []byte) (o []byte, err error) {
 				zb0002, bts, err = msgp.ReadArrayHeaderBytes(bts)
 				if err != nil {
 					err = msgp.WrapError(err, "OriginatorPersons")
+					return
+				}
+				if zb0002 > zf6ce1d47limitArrays {
+					err = msgp.ErrLimitExceeded
 					return
 				}
 				if z.OriginatorPersons != nil && cap(z.OriginatorPersons) >= int(zb0002) {
@@ -6233,6 +6350,10 @@ func (z *TransferPath) DecodeMsg(dc *msgp.Reader) (err error) {
 				err = msgp.WrapError(err, "TransferPath")
 				return
 			}
+			if zb0002 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
+				return
+			}
 			if cap(z.TransferPath) >= int(zb0002) {
 				z.TransferPath = (z.TransferPath)[:zb0002]
 			} else {
@@ -6395,6 +6516,10 @@ func (z *TransferPath) UnmarshalMsg(bts []byte) (o []byte, err error) {
 			zb0002, bts, err = msgp.ReadArrayHeaderBytes(bts)
 			if err != nil {
 				err = msgp.WrapError(err, "TransferPath")
+				return
+			}
+			if zb0002 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
 				return
 			}
 			if cap(z.TransferPath) >= int(zb0002) {
@@ -6593,6 +6718,10 @@ func (z *person) DecodeMsg(dc *msgp.Reader) (err error) {
 			zb0002, err = dc.ReadArrayHeader()
 			if err != nil {
 				err = msgp.WrapError(err, "AccountNumbers")
+				return
+			}
+			if zb0002 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
 				return
 			}
 			if cap(z.AccountNumbers) >= int(zb0002) {
@@ -6824,6 +6953,10 @@ func (z *person) UnmarshalMsg(bts []byte) (o []byte, err error) {
 			zb0002, bts, err = msgp.ReadArrayHeaderBytes(bts)
 			if err != nil {
 				err = msgp.WrapError(err, "AccountNumbers")
+				return
+			}
+			if zb0002 > zf6ce1d47limitArrays {
+				err = msgp.ErrLimitExceeded
 				return
 			}
 			if cap(z.AccountNumbers) >= int(zb0002) {

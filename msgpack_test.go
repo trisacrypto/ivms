@@ -3,6 +3,7 @@ package ivms
 import (
 	"bytes"
 	"encoding/json"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -214,4 +215,52 @@ func TestMsgPackFieldNames(t *testing.T) {
 
 	require.NoError(t, err, "unknown fields should be skipped")
 	require.Equal(t, Address{Country: "US"}, address, "field names should match exactly")
+}
+
+// hugeListHeader is a payload that claims to hold billions of originators in a
+// few bytes.
+func hugeListHeader() []byte {
+	data := msgp.AppendMapHeader(nil, 1)
+	data = msgp.AppendString(data, "originator")
+	data = msgp.AppendMapHeader(data, 1)
+	data = msgp.AppendString(data, "originatorPerson")
+	return msgp.AppendArrayHeader(data, math.MaxUint32)
+}
+
+func TestMsgPackListLimit(t *testing.T) {
+	// The limit of the msgp:limit directive.
+	const limit = 10_000
+
+	address := func(t *testing.T, lines int) []byte {
+		t.Helper()
+
+		data, err := (&Address{AddressType: AddressTypeHome, AddressLine: make([]string, lines)}).MarshalMsg(nil)
+		require.NoError(t, err, "encoding should not be limited")
+		return data
+	}
+
+	decoders := map[string]func([]byte, *Address, *IdentityPayload) (error, error){
+		"Unmarshal": func(data []byte, a *Address, p *IdentityPayload) (error, error) {
+			_, addressErr := a.UnmarshalMsg(data)
+			_, payloadErr := p.UnmarshalMsg(hugeListHeader())
+			return addressErr, payloadErr
+		},
+		"Decode": func(data []byte, a *Address, p *IdentityPayload) (error, error) {
+			return msgp.Decode(bytes.NewReader(data), a), msgp.Decode(bytes.NewReader(hugeListHeader()), p)
+		},
+	}
+
+	for name, decode := range decoders {
+		t.Run(name, func(t *testing.T) {
+			var decoded Address
+			var payload IdentityPayload
+			addressErr, payloadErr := decode(address(t, limit), &decoded, &payload)
+			require.NoError(t, addressErr, "a list at the limit should decode")
+			require.Len(t, decoded.AddressLine, limit, "every item should be read")
+			require.ErrorIs(t, payloadErr, msgp.ErrLimitExceeded, "a huge list should be refused before it is made")
+
+			addressErr, _ = decode(address(t, limit+1), &decoded, &payload)
+			require.ErrorIs(t, addressErr, msgp.ErrLimitExceeded, "a list over the limit should be refused")
+		})
+	}
 }

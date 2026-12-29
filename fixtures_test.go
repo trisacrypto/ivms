@@ -12,7 +12,7 @@ import (
 )
 
 // fixtureNames is the name of every JSON file in a directory of testdata.
-func fixtureNames(t *testing.T, dir string) []string {
+func fixtureNames(t testing.TB, dir string) []string {
 	t.Helper()
 
 	paths, err := filepath.Glob(filepath.Join("testdata", dir, "*.json"))

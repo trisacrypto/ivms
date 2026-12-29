@@ -12,6 +12,11 @@ import "encoding"
 
 //go:generate go tool msgp -file . -o msgp_gen.go -tests=false -unexported
 
+// A MsgPack list starts with its number of items, and the decoder makes room for
+// all of them before reading any. The limit stops a few bytes from claiming
+// billions of items. It applies only to decoding.
+//msgp:limit arrays:10000
+
 //msgp:ignore Date Person FieldError Rule ValidationErrors validation legacyShape legacyValue
 //msgp:shim Date as:string using:formatDate/parseDate mode:convert
 //msgp:shim NaturalPersonNameTypeCode as:string using:formatCode/parseCode[NaturalPersonNameTypeCode] mode:convert
