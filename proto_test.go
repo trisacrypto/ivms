@@ -46,7 +46,8 @@ func testConversion[N any, M proto.Message, P converter[N, M]](t *testing.T, nat
 // requireAllFieldsSet checks that every field of a message has a value, so that
 // no field is left out of a conversion test. Nested messages are checked by the
 // tests of their own types. It passes over enums, where zero may be a code, the
-// unused side of a oneof, and deprecated fields, which are not written.
+// unused side of a oneof, and fields that are not written: deprecated ones and
+// the account numbers of a party, which go on its persons.
 func requireAllFieldsSet(t *testing.T, msg protoreflect.Message) {
 	t.Helper()
 
@@ -55,7 +56,9 @@ func requireAllFieldsSet(t *testing.T, msg protoreflect.Message) {
 		field := fields.Get(i)
 		options, _ := field.Options().(*descriptorpb.FieldOptions)
 		unused := field.ContainingOneof() != nil && !msg.Has(field)
-		if field.Kind() == protoreflect.EnumKind || unused || options.GetDeprecated() {
+		partyAccounts := field.FullName() == "ivms101.Originator.account_numbers" ||
+			field.FullName() == "ivms101.Beneficiary.account_numbers"
+		if field.Kind() == protoreflect.EnumKind || unused || options.GetDeprecated() || partyAccounts {
 			continue
 		}
 		require.True(t, msg.Has(field), "%s should be set", field.FullName())

@@ -2,9 +2,11 @@ package ivms
 
 import (
 	"encoding/json"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.trisa.dev/ivms/pb"
 )
 
 // fullIdentityPayload returns a payload with every field set.
@@ -106,5 +108,231 @@ func testWrappedPerson[T any](t *testing.T, definition string, full T) {
 		var empty T
 		_, err := json.Marshal(empty)
 		require.ErrorIs(t, err, ErrInvalidPerson, "a value without its person should not marshal")
+	})
+}
+
+func TestIdentityPayloadProto(t *testing.T) {
+	native := fullIdentityPayload()
+	msg := &pb.IdentityPayload{
+		Originator:      must(native.Originator.Proto()),
+		Beneficiary:     must(native.Beneficiary.Proto()),
+		OriginatingVasp: must(native.OriginatingVASP.Proto()),
+		BeneficiaryVasp: must(native.BeneficiaryVASP.Proto()),
+		TransferPath:    must(native.TransferPath.Proto()),
+		PayloadMetadata: must(native.PayloadMetadata.Proto()),
+	}
+
+	testConversion(t, native, msg)
+
+	t.Run("empty", func(t *testing.T) {
+		got, err := IdentityPayload{}.Proto()
+		require.NoError(t, err, "an empty payload should convert")
+		require.Equal(t, &pb.IdentityPayload{}, got, "no field should be set")
+	})
+
+	t.Run("empty message", func(t *testing.T) {
+		var got IdentityPayload
+		require.NoError(t, got.FromProto(&pb.IdentityPayload{}), "an empty message should convert")
+
+		want := IdentityPayload{PayloadMetadata: PayloadMetadata{PayloadVersion: PayloadVersion101}}
+		require.Equal(t, want, got, "only the default version should be set")
+	})
+
+	t.Run("empty VASPs", func(t *testing.T) {
+		var got IdentityPayload
+		require.NoError(t, got.FromProto(&pb.IdentityPayload{
+			OriginatingVasp: &pb.OriginatingVasp{},
+			BeneficiaryVasp: &pb.BeneficiaryVasp{BeneficiaryVasp: &pb.Person{}},
+		}), "empty VASPs should convert")
+		require.Nil(t, got.OriginatingVASP, "a VASP with no person should be nil")
+		require.Nil(t, got.BeneficiaryVASP, "a VASP with an empty person should be nil")
+
+		payload := native
+		payload.OriginatingVASP, payload.BeneficiaryVASP = &OriginatingVASP{}, &BeneficiaryVASP{}
+		encoded, err := payload.Proto()
+		require.NoError(t, err, "empty VASPs should convert")
+		require.Nil(t, encoded.OriginatingVasp, "an empty VASP should be unset")
+		require.Nil(t, encoded.BeneficiaryVasp, "an empty VASP should be unset")
+	})
+
+	t.Run("missing version", func(t *testing.T) {
+		payload := native
+		payload.PayloadMetadata = PayloadMetadata{}
+		_, err := payload.Proto()
+		require.ErrorIs(t, err, ErrUnknownCode, "the version is required")
+		require.ErrorContains(t, err, "payloadMetadata: payloadVersion:", "the error should locate the field")
+	})
+
+	t.Run("errors", func(t *testing.T) {
+		got := native
+		err := got.FromProto(&pb.IdentityPayload{TransferPath: &pb.TransferPath{
+			TransferPath: []*pb.IntermediaryVasp{{Sequence: math.MaxUint64}},
+		}})
+		require.ErrorIs(t, err, ErrInvalidSequence, "a sequence too large for an int64 should be rejected")
+		require.ErrorContains(t, err, "transferPath: transferPath[0]: sequence:", "the error should locate the field")
+		require.Equal(t, native, got, "the payload should be unchanged on an error")
+	})
+}
+
+// testAccountNumbers checks how the account numbers of a party are read.
+func testAccountNumbers(t *testing.T, read func(persons []*pb.Person, numbers []string) ([]Person, error)) {
+	t.Helper()
+
+	person := func(numbers ...string) *pb.Person {
+		return &pb.Person{AccountNumbers: numbers}
+	}
+
+	testCases := []struct {
+		name    string
+		persons []*pb.Person
+		numbers []string
+		want    [][]string
+	}{
+		{
+			name:    "moved to the first person",
+			persons: []*pb.Person{person(), person()},
+			numbers: []string{"a", "b"},
+			want:    [][]string{{"a", "b"}, nil},
+		},
+		{
+			name:    "added after its own",
+			persons: []*pb.Person{person("a")},
+			numbers: []string{"b"},
+			want:    [][]string{{"a", "b"}},
+		},
+		{
+			name:    "repeats skipped",
+			persons: []*pb.Person{person("a"), person("b")},
+			numbers: []string{"a", "b", "c", "c"},
+			want:    [][]string{{"a", "c"}, {"b"}},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			persons, err := read(tc.persons, tc.numbers)
+			require.NoError(t, err, "the party should convert")
+
+			got := make([][]string, len(persons))
+			for i, p := range persons {
+				got[i] = p.AccountNumbers
+			}
+			require.Equal(t, tc.want, got, "each number should be on one person")
+		})
+	}
+
+	t.Run("no person", func(t *testing.T) {
+		_, err := read(nil, []string{"a"})
+		require.ErrorIs(t, err, ErrNoPerson, "the numbers should not be dropped")
+	})
+}
+
+func TestOriginatorProto(t *testing.T) {
+	native := fullIdentityPayload().Originator
+	msg := &pb.Originator{OriginatorPersons: []*pb.Person{must(native.OriginatorPersons[0].Proto())}}
+
+	testConversion(t, native, msg)
+
+	t.Run("account numbers", func(t *testing.T) {
+		testAccountNumbers(t, func(persons []*pb.Person, numbers []string) ([]Person, error) {
+			var got Originator
+			err := got.FromProto(&pb.Originator{OriginatorPersons: persons, AccountNumbers: numbers})
+			return got.OriginatorPersons, err
+		})
+	})
+}
+
+func TestBeneficiaryProto(t *testing.T) {
+	native := fullIdentityPayload().Beneficiary
+	msg := &pb.Beneficiary{BeneficiaryPersons: []*pb.Person{must(native.BeneficiaryPersons[0].Proto())}}
+
+	testConversion(t, native, msg)
+
+	t.Run("account numbers", func(t *testing.T) {
+		testAccountNumbers(t, func(persons []*pb.Person, numbers []string) ([]Person, error) {
+			var got Beneficiary
+			err := got.FromProto(&pb.Beneficiary{BeneficiaryPersons: persons, AccountNumbers: numbers})
+			return got.BeneficiaryPersons, err
+		})
+	})
+}
+
+func TestOriginatingVASPProto(t *testing.T) {
+	native := *fullIdentityPayload().OriginatingVASP
+	testConversion(t, native, &pb.OriginatingVasp{OriginatingVasp: must(native.OriginatingVASP.Proto())})
+}
+
+func TestBeneficiaryVASPProto(t *testing.T) {
+	native := *fullIdentityPayload().BeneficiaryVASP
+	testConversion(t, native, &pb.BeneficiaryVasp{BeneficiaryVasp: must(native.BeneficiaryVASP.Proto())})
+}
+
+func TestIntermediaryVASPProto(t *testing.T) {
+	native := fullIdentityPayload().TransferPath.TransferPath[1]
+	testConversion(t, native, &pb.IntermediaryVasp{
+		IntermediaryVasp: must(native.IntermediaryVASP.Proto()),
+		Sequence:         1,
+	})
+
+	t.Run("negative sequence", func(t *testing.T) {
+		_, err := IntermediaryVASP{Sequence: -1}.Proto()
+		require.ErrorIs(t, err, ErrInvalidSequence, "the message cannot hold a negative sequence")
+	})
+}
+
+func TestTransferPathProto(t *testing.T) {
+	native := *fullIdentityPayload().TransferPath
+	testConversion(t, native, &pb.TransferPath{TransferPath: []*pb.IntermediaryVasp{
+		must(native.TransferPath[0].Proto()),
+		must(native.TransferPath[1].Proto()),
+	}})
+}
+
+func TestPayloadMetadataProto(t *testing.T) {
+	native := PayloadMetadata{TransliterationMethod: TransliterationHan, PayloadVersion: PayloadVersion101_2023}
+	testConversion(t, native, &pb.PayloadMetadata{
+		TransliterationMethod: []pb.TransliterationMethodCode{pb.TransliterationMethodCode_TRANSLITERATION_METHOD_CODE_HANI},
+		PayloadVersion:        pb.PayloadVersionCode_PAYLOAD_VERSION_CODE_101_2023,
+	})
+
+	t.Run("unspecified version", func(t *testing.T) {
+		var got PayloadMetadata
+		require.NoError(t, got.FromProto(&pb.PayloadMetadata{}), "an empty message should convert")
+		require.Equal(t, PayloadMetadata{PayloadVersion: PayloadVersion101}, got, "the version should be 101")
+	})
+
+	t.Run("errors", func(t *testing.T) {
+		_, err := PayloadMetadata{}.Proto()
+		require.ErrorIs(t, err, ErrUnknownCode, "the version is required")
+
+		testCases := []struct {
+			name string
+			msg  *pb.PayloadMetadata
+			want error
+		}{
+			{
+				name: "two methods",
+				msg:  &pb.PayloadMetadata{TransliterationMethod: []pb.TransliterationMethodCode{1, 2}},
+				want: ErrConflictingValues,
+			},
+			{
+				name: "unknown method",
+				msg:  &pb.PayloadMetadata{TransliterationMethod: []pb.TransliterationMethodCode{99}},
+				want: ErrUnknownCode,
+			},
+			{
+				name: "unknown version",
+				msg:  &pb.PayloadMetadata{PayloadVersion: 99},
+				want: ErrUnknownCode,
+			},
+		}
+
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				got := native
+				require.ErrorIs(t, got.FromProto(tc.msg), tc.want, "the message should be rejected")
+				require.Equal(t, native, got, "the metadata should be unchanged on an error")
+			})
+		}
 	})
 }

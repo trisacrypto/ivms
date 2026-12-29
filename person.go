@@ -177,6 +177,11 @@ func (p *Person) FromProto(msg *pb.Person) error {
 	return nil
 }
 
+// isEmpty reports whether nothing in the person is set.
+func (p Person) isEmpty() bool {
+	return p.NaturalPerson == nil && p.LegalPerson == nil && len(p.AccountNumbers) == 0
+}
+
 // checkKind returns [ErrInvalidPerson] unless exactly one of the natural and
 // legal person is set.
 func (p Person) checkKind() error {

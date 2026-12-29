@@ -15,7 +15,15 @@ var (
 	// of a natural person or a legal person.
 	ErrInvalidPerson = errors.New("a person must be exactly one of a natural or legal person")
 
-	// ErrConflictingValues is returned when converting a message that gives two
-	// different values for one field.
+	// ErrConflictingValues is returned when converting a message that gives more
+	// than one value for a field that holds one.
 	ErrConflictingValues = errors.New("conflicting IVMS 101 values")
+
+	// ErrNoPerson is returned when converting a message that has account numbers
+	// but no person to hold them.
+	ErrNoPerson = errors.New("no person holds the account numbers")
+
+	// ErrInvalidSequence is returned when converting an intermediary VASP whose
+	// sequence cannot be represented.
+	ErrInvalidSequence = errors.New("invalid intermediary VASP sequence")
 )
