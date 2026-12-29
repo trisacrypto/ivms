@@ -77,4 +77,7 @@ var (
 	// ErrInvalidAddress is reported for an address that does not have exactly one
 	// of the forms that IVMS 101 accepts.
 	ErrInvalidAddress = errors.New("invalid IVMS 101 address")
+
+	// ErrScanType is returned when scanning a database value that is not bytes, text, or NULL.
+	ErrScanType = errors.New("cannot scan this type as IVMS 101 JSON")
 )
