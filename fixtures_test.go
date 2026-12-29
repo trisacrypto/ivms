@@ -26,20 +26,31 @@ func fixtureNames(t *testing.T, dir string) []string {
 	return names
 }
 
-// TestValidFixtures checks that each fixture in testdata/valid is accepted by
-// both [IdentityPayload.Validate] and the JSON schema.
+// notSchemaValid is the schema example that is not a valid IVMS 101.2023 message,
+// as testdata/README.md explains.
+const notSchemaValid = "ivmsvalidator.json"
+
+// TestValidFixtures checks that each schema example and each fixture in
+// testdata/valid is accepted by both [IdentityPayload.Validate] and the JSON
+// schema.
 func TestValidFixtures(t *testing.T) {
 	schema := payloadSchema(t)
 
-	for _, name := range fixtureNames(t, "valid") {
-		t.Run(name, func(t *testing.T) {
-			data := readFixture(t, "valid", name)
-			require.NoError(t, schema.Validate(parseJSON(t, data)), "the fixture should pass the schema")
+	for _, dir := range []string{"examples", "valid"} {
+		for _, name := range fixtureNames(t, dir) {
+			if name == notSchemaValid {
+				continue
+			}
 
-			var payload IdentityPayload
-			require.NoError(t, json.Unmarshal(data, &payload), "the fixture should decode")
-			require.NoError(t, payload.Validate(), "the fixture should meet every constraint")
-		})
+			t.Run(dir+"/"+name, func(t *testing.T) {
+				data := readFixture(t, dir, name)
+				require.NoError(t, schema.Validate(parseJSON(t, data)), "the fixture should pass the schema")
+
+				var payload IdentityPayload
+				require.NoError(t, json.Unmarshal(data, &payload), "the fixture should decode")
+				require.NoError(t, payload.Validate(), "the fixture should meet every constraint")
+			})
+		}
 	}
 }
 
