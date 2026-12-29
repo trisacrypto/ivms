@@ -170,3 +170,62 @@ func TestCodeEnums(t *testing.T) {
 			pb.PayloadVersionCode_PAYLOAD_VERSION_CODE_UNSPECIFIED)
 	})
 }
+
+// testParseCode checks that a Parse function accepts every code and protocol
+// buffer name of its list in any case, and nothing else.
+func testParseCode[C ~string, E interface {
+	~int32
+	String() string
+}](t *testing.T, parse func(string) (C, error), codes []C, enums map[C]E) {
+	t.Helper()
+
+	for _, code := range codes {
+		name := enums[code].String()
+		for _, input := range []string{
+			string(code), strings.ToLower(string(code)), strings.ToUpper(string(code)),
+			name, strings.ToLower(name),
+		} {
+			actual, err := parse(input)
+			require.NoError(t, err, "%q should name a code", input)
+			require.Equal(t, code, actual, "%q should parse to its code", input)
+		}
+	}
+
+	prefix := strings.TrimSuffix(enums[codes[0]].String(), strings.ToUpper(string(codes[0])))
+	for _, input := range []string{"", "FOO", prefix, prefix + "FOO", " " + string(codes[0])} {
+		actual, err := parse(input)
+		require.ErrorIs(t, err, ErrUnknownCode, "%q should not name a code", input)
+		require.Empty(t, actual, "a failed parse should return no code")
+	}
+}
+
+func TestParseCodes(t *testing.T) {
+	t.Run("NaturalPersonNameType", func(t *testing.T) {
+		testParseCode(t, ParseNaturalPersonNameTypeCode, naturalPersonNameTypeCodes, naturalPersonNameTypeEnums)
+	})
+
+	t.Run("LegalPersonNameType", func(t *testing.T) {
+		testParseCode(t, ParseLegalPersonNameTypeCode, legalPersonNameTypeCodes, legalPersonNameTypeEnums)
+	})
+
+	t.Run("AddressType", func(t *testing.T) {
+		testParseCode(t, ParseAddressTypeCode, addressTypeCodes, addressTypeEnums)
+	})
+
+	t.Run("NationalIdentifierType", func(t *testing.T) {
+		testParseCode(t, ParseNationalIdentifierTypeCode, nationalIdentifierTypeCodes, nationalIdentifierTypeEnums)
+	})
+
+	t.Run("TransliterationMethod", func(t *testing.T) {
+		testParseCode(t, ParseTransliterationMethodCode, transliterationMethodCodes, transliterationMethodEnums)
+	})
+
+	t.Run("NotInIVMS101", func(t *testing.T) {
+		// The protocol buffers have these values, but the code lists do not.
+		_, err := ParseAddressTypeCode("MISC")
+		require.ErrorIs(t, err, ErrUnknownCode, "MISC is not an address type")
+
+		_, err = ParseLegalPersonNameTypeCode("LEGAL_PERSON_NAME_TYPE_CODE_MISC")
+		require.ErrorIs(t, err, ErrUnknownCode, "MISC is not a legal person name type")
+	})
+}
