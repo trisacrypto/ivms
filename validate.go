@@ -115,6 +115,10 @@ const (
 	// a legal person has no country of issue, and has a registration authority
 	// unless it is an LEI.
 	RuleC9 Rule = "C9"
+
+	// RuleC10 is RegistrationAuthority: a registration authority must be on the
+	// GLEIF Registration Authorities List.
+	RuleC10 Rule = "C10"
 )
 
 // ruleErrors maps each rule to the error that [errors.Is] matches for it.
@@ -138,6 +142,7 @@ var ruleErrors = map[Rule]error{
 	RuleC7:          ErrLegalPersonIdentification,
 	RuleC8:          ErrInvalidAddress,
 	RuleC9:          ErrLegalPersonIdentification,
+	RuleC10:         ErrUnknownAuthority,
 }
 
 //===========================================================================

@@ -37,8 +37,8 @@ type DateAndPlaceOfBirth struct {
 //===========================================================================
 
 // Validate checks the identification against the schema, returning
-// [ValidationErrors] if it is not valid. The registration authority only has to
-// have the format of its code.
+// [ValidationErrors] if it is not valid. It does not apply the extra
+// requirements on the identification of legal persons.
 func (n NationalIdentification) Validate() error {
 	var v validation
 	v.required("nationalIdentifierType", n.NationalIdentifierType != "")
@@ -48,8 +48,12 @@ func (n NationalIdentification) Validate() error {
 	v.text("nationalIdentifier", n.NationalIdentifier, 35)
 	v.countryCode("countryOfIssue", n.CountryOfIssue, ValidCountryCodeOrXX)
 
-	if n.RegistrationAuthority != "" && !isRegistrationAuthorityFormat(n.RegistrationAuthority) {
+	switch authority := n.RegistrationAuthority; {
+	case authority == "":
+	case !isRegistrationAuthorityFormat(authority):
 		v.fail("registrationAuthority", RulePattern, `must be "RA" followed by six digits`)
+	case !ValidRegistrationAuthority(authority):
+		v.fail("registrationAuthority", RuleC10, "%q is not on the GLEIF Registration Authorities List", authority)
 	}
 
 	return v.err()

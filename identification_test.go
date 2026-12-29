@@ -139,6 +139,15 @@ func TestNationalIdentificationValidate(t *testing.T) {
 			change:   func(n *NationalIdentification) { n.RegistrationAuthority = "00000001" },
 			failures: []failure{{"registrationAuthority", RulePattern}},
 		},
+		{
+			name:   "listed registration authority",
+			change: func(n *NationalIdentification) { n.RegistrationAuthority = "RA000553" },
+		},
+		{
+			name:     "unlisted registration authority",
+			change:   func(n *NationalIdentification) { n.RegistrationAuthority = "RA000000" },
+			failures: []failure{{"registrationAuthority", RuleC10}},
+		},
 	}
 	cases = append(cases, textCases("nationalIdentifier", 35, func(n *NationalIdentification, s string) { n.NationalIdentifier = s })...)
 

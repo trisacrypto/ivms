@@ -62,6 +62,10 @@ var (
 	// name identifiers.
 	ErrNoLegalName = errors.New("an IVMS 101 person needs a legal name")
 
+	// ErrUnknownAuthority is reported for a registration authority that is not on
+	// the GLEIF Registration Authorities List.
+	ErrUnknownAuthority = errors.New("unknown IVMS 101 registration authority")
+
 	// ErrLegalPersonIdentification is reported for a national identification that
 	// a legal person may not have.
 	ErrLegalPersonIdentification = errors.New("invalid national identification of an IVMS 101 legal person")
