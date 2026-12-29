@@ -3,6 +3,7 @@ package ivms
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"go.trisa.dev/ivms/pb"
 )
@@ -123,6 +124,10 @@ func (o Originator) Validate() error {
 	return v.err()
 }
 
+// otherAddressMessage is the C4 failure of a legal person whose addresses are
+// not geographic. The schema's keywords accept any type of address.
+const otherAddressMessage = "an originator's address must be of type GEOG, unless they have a customer or national identification"
+
 // originatorInformation checks that there is enough information to identify an
 // originator, which are the C1 and C4 constraints.
 func (v *validation) originatorInformation(path string, person Person) {
@@ -135,9 +140,15 @@ func (v *validation) originatorInformation(path string, person Person) {
 	}
 
 	if p := person.LegalPerson; p != nil {
-		if len(p.GeographicAddresses) == 0 && p.CustomerIdentification == "" && p.NationalIdentification == nil {
-			v.fail(joinPath(path, "legalPerson"), RuleC4,
-				"an originator needs an address, or a customer or national identification")
+		geographic := slices.ContainsFunc(p.GeographicAddresses, func(a Address) bool {
+			return a.AddressType == AddressTypeGeographic
+		})
+		if !geographic && p.CustomerIdentification == "" && p.NationalIdentification == nil {
+			message := "an originator needs a geographic address, or a customer or national identification"
+			if len(p.GeographicAddresses) > 0 {
+				message = otherAddressMessage
+			}
+			v.fail(joinPath(path, "legalPerson"), RuleC4, "%s", message)
 		}
 	}
 }
@@ -186,11 +197,31 @@ func (i IntermediaryVASP) Validate() error {
 }
 
 // Validate checks the transfer path against the schema, returning
-// [ValidationErrors] if it is not valid.
+// [ValidationErrors] if it is not valid. The sequence numbers must run from zero
+// without gaps, but the intermediaries may be listed in any order.
 func (t TransferPath) Validate() error {
 	var v validation
 	v.items("transferPath", t.TransferPath)
+	v.sequence("transferPath", t.TransferPath)
 	return v.err()
+}
+
+// sequence checks that the sequence numbers of a transfer path are each of the
+// numbers from zero, which is the C12 constraint. A gap leaves some number past
+// the end of the list, or repeated.
+func (v *validation) sequence(path string, list []IntermediaryVASP) {
+	seen := make(map[int64]bool, len(list))
+	for i, item := range list {
+		field := joinPath(indexPath(path, i), "sequence")
+		switch n := item.Sequence; {
+		case n < 0 || n >= int64(len(list)):
+			v.fail(field, RuleC12, "%d is not from 0 to %d", n, len(list)-1)
+		case seen[n]:
+			v.fail(field, RuleC12, "%d is used more than once", n)
+		default:
+			seen[n] = true
+		}
+	}
 }
 
 // Validate checks the metadata against the schema, returning [ValidationErrors]

@@ -139,6 +139,15 @@ func TestNationalIdentificationValidate(t *testing.T) {
 			change:   func(n *NationalIdentification) { n.RegistrationAuthority = "00000001" },
 			failures: []failure{{"registrationAuthority", RulePattern}},
 		},
+		{
+			name:   "listed registration authority",
+			change: func(n *NationalIdentification) { n.RegistrationAuthority = "RA000553" },
+		},
+		{
+			name:     "unlisted registration authority",
+			change:   func(n *NationalIdentification) { n.RegistrationAuthority = "RA000000" },
+			failures: []failure{{"registrationAuthority", RuleC10}},
+		},
 	}
 	cases = append(cases, textCases("nationalIdentifier", 35, func(n *NationalIdentification, s string) { n.NationalIdentifier = s })...)
 
@@ -169,10 +178,46 @@ func TestDateAndPlaceOfBirthValidate(t *testing.T) {
 
 	testValidate(t, definition, valid, cases)
 
+	t.Run("date in past", func(t *testing.T) {
+		// The clock is early on the 16th two hours east of UTC, where it is still
+		// the 15th.
+		setClock(t, time.Date(2026, time.June, 16, 1, 0, 0, 0, time.FixedZone("", 2*60*60)))
+
+		born := func(year int, month time.Month, day int) func(*DateAndPlaceOfBirth) {
+			return func(d *DateAndPlaceOfBirth) { d.DateOfBirth = NewDate(year, month, day) }
+		}
+		past := []failure{{"dateOfBirth", RuleC2}}
+
+		testValidate(t, definition, valid, []validationCase[DateAndPlaceOfBirth]{
+			{name: "yesterday", change: born(2026, time.June, 14)},
+			{name: "today", change: born(2026, time.June, 15), failures: past},
+			{name: "tomorrow", change: born(2026, time.June, 16), failures: past},
+			{name: "a later year", change: born(2027, time.January, 1), failures: past},
+			{
+				// Midnight here is an instant before today starts in UTC.
+				name: "today in a time zone ahead of UTC",
+				change: func(d *DateAndPlaceOfBirth) {
+					d.DateOfBirth = Date{Time: time.Date(2026, time.June, 15, 0, 0, 0, 0, time.FixedZone("", 2*60*60))}
+				},
+				failures: past,
+			},
+		})
+	})
+
 	// Such a date cannot be encoded, so there is nothing for the schema to check.
 	t.Run("year out of range", func(t *testing.T) {
 		value := valid()
 		value.DateOfBirth = NewDate(10000, time.January, 1)
 		requireFailures(t, value.Validate(), failure{"dateOfBirth", RuleDate})
 	})
+}
+
+// setClock makes validation take the given time as the current time until the
+// test ends. Tests that use it must not run in parallel.
+func setClock(t *testing.T, current time.Time) {
+	t.Helper()
+
+	previous := now
+	now = func() time.Time { return current }
+	t.Cleanup(func() { now = previous })
 }

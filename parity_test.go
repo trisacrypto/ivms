@@ -20,7 +20,7 @@ import (
 
 // TestValidateSchemaParity changes the fixtures one value at a time and checks
 // that [IdentityPayload.Validate] and the JSON schema agree on which of the
-// results are valid.
+// results are valid, apart from the [commentRules].
 //
 // The two are compared on the message as these types encode it, which is where
 // they can differ from the message as it was sent: decoding cannot tell an empty
@@ -71,7 +71,7 @@ func TestValidateSchemaParity(t *testing.T) {
 		}
 
 		schemaErr := schema.Validate(instance)
-		require.Equal(t, schemaErr == nil, validateErr == nil,
+		require.Equal(t, schemaErr == nil, !brokeKeywords(validateErr),
 			"%s: the validators should agree\nschema: %v\nValidate: %v", description, schemaErr, validateErr)
 
 		if validateErr == nil {
@@ -100,7 +100,8 @@ func TestValidateSchemaParity(t *testing.T) {
 	require.NotZero(t, valid, "some changes should leave a payload valid")
 	require.NotZero(t, invalid, "some changes should make a payload invalid")
 	require.Subset(t, slices.Collect(maps.Keys(broken)), []Rule{
-		RuleRequired, RulePattern, RuleMinItems, RuleMaxItems, RuleUniqueItems, RuleOneOf, RuleC1, RuleC4, RuleC8,
+		RuleRequired, RulePattern, RuleMinItems, RuleMaxItems, RuleUniqueItems, RuleOneOf, RuleC1, RuleC2, RuleC3,
+		RuleC4, RuleC5, RuleC6, RuleC7, RuleC8, RuleC9, RuleC10, RuleC11, RuleC12,
 	}, "the changes should reach the rules that a JSON message can break")
 }
 
@@ -255,14 +256,22 @@ const removed = "\x00removed"
 
 // mutations are the changes made to each value of a fixture.
 var mutations = map[string]func(any) (any, bool){
-	"remove":          func(any) (any, bool) { return removed, true },
-	"long text":       replaceString(strings.Repeat("A", 600)),
-	"non-ASCII text":  replaceString("Zürich"),
-	"lowercase text":  replaceString("us"),
-	"empty list":      changeList(func([]any) []any { return []any{} }),
-	"repeated item":   changeList(func(list []any) []any { return append(list, list[0]) }),
-	"many items":      changeList(manyItems),
-	"keep only names": keepOnly("name"),
+	"remove":                  func(any) (any, bool) { return removed, true },
+	"long text":               replaceString(strings.Repeat("A", 600)),
+	"non-ASCII text":          replaceString("Zürich"),
+	"lowercase text":          replaceString("us"),
+	"empty list":              changeList(func([]any) []any { return []any{} }),
+	"repeated item":           changeList(func(list []any) []any { return append(list, list[0]) }),
+	"many items":              changeList(manyItems),
+	"keep only names":         keepOnly("name"),
+	"future birth":            replaceMember("dateOfBirth", "1984-02-29", "9999-12-31"),
+	"sequence gap":            replaceNumber(7),
+	"LEI type":                replaceMember("nationalIdentifierType", "RAID", "LEIX"),
+	"unlisted authority":      replaceMember("registrationAuthority", "RA000553", "RA000000"),
+	"natural identifier type": replaceMember("nationalIdentifierType", "RAID", "CCPT"),
+	"unassigned code":         replaceString("ZZ"),
+	"no legal name":           replaceMember("legalPersonNameIdentifierType", "LEGL", "TRAD"),
+	"no natural legal name":   replaceMember("nameIdentifierType", "LEGL", "ALIA"),
 	"add address lines": addMember("streetName", "addressLine",
 		[]any{"24 Potential Street"}),
 }
@@ -272,6 +281,14 @@ func replaceString(text string) func(any) (any, bool) {
 	return func(value any) (any, bool) {
 		_, ok := value.(string)
 		return text, ok
+	}
+}
+
+// replaceNumber replaces any number with another.
+func replaceNumber(number float64) func(any) (any, bool) {
+	return func(value any) (any, bool) {
+		_, ok := value.(float64)
+		return number, ok
 	}
 }
 
@@ -305,6 +322,18 @@ func keepOnly(name string) func(any) (any, bool) {
 			return nil, false
 		}
 		return map[string]any{name: object[name]}, true
+	}
+}
+
+// replaceMember changes a member of an object that has the given value.
+func replaceMember(name, old, text string) func(any) (any, bool) {
+	return func(value any) (any, bool) {
+		object, ok := value.(map[string]any)
+		if !ok || object[name] != old {
+			return nil, false
+		}
+		object[name] = text
+		return object, true
 	}
 }
 

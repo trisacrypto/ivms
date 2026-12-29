@@ -2,6 +2,7 @@ package ivms
 
 import (
 	"fmt"
+	"time"
 
 	"go.trisa.dev/ivms/pb"
 )
@@ -36,8 +37,8 @@ type DateAndPlaceOfBirth struct {
 //===========================================================================
 
 // Validate checks the identification against the schema, returning
-// [ValidationErrors] if it is not valid. The country and the registration
-// authority only have to have the format of their codes.
+// [ValidationErrors] if it is not valid. It does not apply the extra
+// requirements on the identification of legal persons.
 func (n NationalIdentification) Validate() error {
 	var v validation
 	v.required("nationalIdentifierType", n.NationalIdentifierType != "")
@@ -45,22 +46,37 @@ func (n NationalIdentification) Validate() error {
 
 	v.required("nationalIdentifier", n.NationalIdentifier != "")
 	v.text("nationalIdentifier", n.NationalIdentifier, 35)
-	v.countryCode("countryOfIssue", n.CountryOfIssue)
+	v.countryCode("countryOfIssue", n.CountryOfIssue, ValidCountryCodeOrXX)
 
-	if n.RegistrationAuthority != "" && !isRegistrationAuthorityFormat(n.RegistrationAuthority) {
+	switch authority := n.RegistrationAuthority; {
+	case authority == "":
+	case !isRegistrationAuthorityFormat(authority):
 		v.fail("registrationAuthority", RulePattern, `must be "RA" followed by six digits`)
+	case !ValidRegistrationAuthority(authority):
+		v.fail("registrationAuthority", RuleC10, "%q is not on the GLEIF Registration Authorities List", authority)
 	}
 
 	return v.err()
 }
 
+// now is the clock that dates are compared against. Tests replace it.
+var now = time.Now
+
 // Validate checks the date and place of birth against the schema, returning
-// [ValidationErrors] if it is not valid.
+// [ValidationErrors] if it is not valid. The date of birth must be before the
+// current date in UTC.
 func (d DateAndPlaceOfBirth) Validate() error {
 	var v validation
 	v.required("dateOfBirth", !d.DateOfBirth.IsZero())
 	if _, err := d.DateOfBirth.MarshalText(); err != nil {
 		v.fail("dateOfBirth", RuleDate, "cannot be written as YYYY-MM-DD")
+	} else if !d.DateOfBirth.IsZero() {
+		// Both are taken as days at midnight UTC, so that the time of day and
+		// time zone of the date of birth do not matter.
+		born, today := NewDate(d.DateOfBirth.Date()), NewDate(now().UTC().Date())
+		if !born.Before(today.Time) {
+			v.fail("dateOfBirth", RuleC2, "must be before the current date")
+		}
 	}
 
 	v.required("placeOfBirth", d.PlaceOfBirth != "")

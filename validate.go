@@ -84,13 +84,49 @@ const (
 	// needs an address, an identification, or a date and place of birth.
 	RuleC1 Rule = "C1"
 
+	// RuleC2 is DateInPast: a date of birth must be before the current date.
+	RuleC2 Rule = "C2"
+
+	// RuleC3 is ValidCountry: a country code must be assigned by ISO 3166-1. Some
+	// fields also accept XX, for an unknown country.
+	RuleC3 Rule = "C3"
+
 	// RuleC4 is OriginatorInformationLegalPerson: a legal person originator
-	// needs an address or an identification.
+	// needs a geographic address or an identification.
 	RuleC4 Rule = "C4"
+
+	// RuleC5 is LegalNamePresentLegalPerson: a legal person needs a name of type
+	// LEGL.
+	RuleC5 Rule = "C5"
+
+	// RuleC6 is LegalNamePresentNaturalPerson: a natural person needs a name of
+	// type LEGL.
+	RuleC6 Rule = "C6"
+
+	// RuleC7 is ValidNationalIdentifierLegalPerson: a legal person is only
+	// identified by some types of national identifier.
+	RuleC7 Rule = "C7"
 
 	// RuleC8 is ValidAddress: an address needs address lines, or a street name
 	// with a building name or number.
 	RuleC8 Rule = "C8"
+
+	// RuleC9 is CompleteNationalIdentifierLegalPerson: the national identifier of
+	// a legal person has no country of issue, and has a registration authority
+	// unless it is an LEI.
+	RuleC9 Rule = "C9"
+
+	// RuleC10 is RegistrationAuthority: a registration authority must be on the
+	// GLEIF Registration Authorities List.
+	RuleC10 Rule = "C10"
+
+	// RuleC11 is ValidLEI: the national identifier of a legal person that is an
+	// LEI must have 20 characters with the check digits of ISO 17442.
+	RuleC11 Rule = "C11"
+
+	// RuleC12 is sequentialIntegrity: the sequence numbers of a transfer path
+	// start at zero and have no gaps.
+	RuleC12 Rule = "C12"
 )
 
 // ruleErrors maps each rule to the error that [errors.Is] matches for it.
@@ -106,8 +142,17 @@ var ruleErrors = map[Rule]error{
 	RuleRange:       ErrOutOfRange,
 	RuleOneOf:       ErrInvalidPerson,
 	RuleC1:          ErrOriginatorInformation,
+	RuleC2:          ErrDateNotPast,
+	RuleC3:          ErrUnknownCountry,
 	RuleC4:          ErrOriginatorInformation,
+	RuleC5:          ErrNoLegalName,
+	RuleC6:          ErrNoLegalName,
+	RuleC7:          ErrLegalPersonIdentification,
 	RuleC8:          ErrInvalidAddress,
+	RuleC9:          ErrLegalPersonIdentification,
+	RuleC10:         ErrUnknownAuthority,
+	RuleC11:         ErrInvalidLEI,
+	RuleC12:         ErrInvalidSequence,
 }
 
 //===========================================================================
@@ -198,12 +243,17 @@ func (v *validation) localText(path, value string, limit int) {
 	}
 }
 
-// countryCode checks the format of the CountryCode type. It does not check that
-// the code is assigned to a country.
-func (v *validation) countryCode(path, value string) {
+// countryCode checks the format of the CountryCode type and then the C3
+// constraint, that valid accepts the code. The field decides which codes those
+// are, with [ValidCountryCode] or [ValidCountryCodeOrXX].
+func (v *validation) countryCode(path, value string, valid func(string) bool) {
 	isUpper := func(c byte) bool { return c >= 'A' && c <= 'Z' }
-	if value != "" && (len(value) != 2 || !isUpper(value[0]) || !isUpper(value[1])) {
+	switch {
+	case value == "":
+	case len(value) != 2 || !isUpper(value[0]) || !isUpper(value[1]):
 		v.fail(path, RulePattern, "must be two uppercase letters")
+	case !valid(value):
+		v.fail(path, RuleC3, "%q is not a country code", value)
 	}
 }
 
@@ -211,6 +261,14 @@ func (v *validation) countryCode(path, value string) {
 func (v *validation) code[T ~string](path string, value T, codes []T) {
 	if value != "" && !slices.Contains(codes, value) {
 		v.fail(path, RuleCode, "%q is not a %T", value, value)
+	}
+}
+
+// legalName checks that a list of names has a legal name, which are the C5 and
+// C6 constraints. An empty list is reported by its own check.
+func (v *validation) legalName[T any](path string, rule Rule, names []T, isLegal func(T) bool) {
+	if len(names) > 0 && !slices.ContainsFunc(names, isLegal) {
+		v.fail(path, rule, "needs a name of type LEGL")
 	}
 }
 

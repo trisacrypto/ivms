@@ -24,7 +24,8 @@ var (
 	ErrNoPerson = errors.New("no person holds the account numbers")
 
 	// ErrInvalidSequence is returned when converting an intermediary VASP whose
-	// sequence cannot be represented.
+	// sequence cannot be represented, and reported for a transfer path whose
+	// sequence numbers are not in order from zero.
 	ErrInvalidSequence = errors.New("invalid intermediary VASP sequence")
 
 	// ErrRequired is reported when a required value is not set.
@@ -51,6 +52,27 @@ var (
 	// ErrOriginatorInformation is reported for an originator without the
 	// information that IVMS 101 requires to identify them.
 	ErrOriginatorInformation = errors.New("not enough information to identify the originator")
+
+	// ErrUnknownCountry is reported for a country code that no country has.
+	ErrUnknownCountry = errors.New("unknown IVMS 101 country code")
+
+	// ErrDateNotPast is reported for a date that must be in the past and is not.
+	ErrDateNotPast = errors.New("IVMS 101 date is not in the past")
+
+	// ErrNoLegalName is reported for a person without a legal name among their
+	// name identifiers.
+	ErrNoLegalName = errors.New("an IVMS 101 person needs a legal name")
+
+	// ErrUnknownAuthority is reported for a registration authority that is not on
+	// the GLEIF Registration Authorities List.
+	ErrUnknownAuthority = errors.New("unknown IVMS 101 registration authority")
+
+	// ErrLegalPersonIdentification is reported for a national identification that
+	// a legal person may not have.
+	ErrLegalPersonIdentification = errors.New("invalid national identification of an IVMS 101 legal person")
+
+	// ErrInvalidLEI is reported for a Legal Entity Identifier that is not valid.
+	ErrInvalidLEI = errors.New("invalid IVMS 101 legal entity identifier")
 
 	// ErrInvalidAddress is reported for an address that does not have exactly one
 	// of the forms that IVMS 101 accepts.

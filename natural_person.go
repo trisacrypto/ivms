@@ -87,7 +87,7 @@ func (p NaturalPerson) Validate() error {
 	if p.DateAndPlaceOfBirth != nil {
 		v.nested("dateAndPlaceOfBirth", p.DateAndPlaceOfBirth)
 	}
-	v.countryCode("countryOfResidence", p.CountryOfResidence)
+	v.countryCode("countryOfResidence", p.CountryOfResidence, ValidCountryCodeOrXX)
 	return v.err()
 }
 
@@ -99,6 +99,9 @@ func (n NaturalPersonName) Validate() error {
 		v.fail("nameIdentifier", RuleMinItems, "needs at least one name")
 	}
 	v.items("nameIdentifier", n.NameIdentifiers)
+	v.legalName("nameIdentifier", RuleC6, n.NameIdentifiers, func(id NaturalPersonNameID) bool {
+		return id.NameIdentifierType == NaturalPersonNameLegal
+	})
 	v.items("localNameIdentifier", n.LocalNameIdentifiers)
 	v.items("phoneticNameIdentifier", n.PhoneticNameIdentifiers)
 	return v.err()

@@ -378,7 +378,7 @@ func TestIdentityPayloadValidate(t *testing.T) {
 				p.Beneficiary.BeneficiaryPersons[0] = Person{}
 				p.OriginatingVASP = &OriginatingVASP{}
 				p.BeneficiaryVASP = &BeneficiaryVASP{}
-				p.TransferPath = &TransferPath{TransferPath: []IntermediaryVASP{{IntermediaryVASP: minimalPerson()}, {}}}
+				p.TransferPath = &TransferPath{TransferPath: []IntermediaryVASP{{IntermediaryVASP: minimalPerson()}, {Sequence: 1}}}
 				p.PayloadMetadata.TransliterationMethod = "latn"
 			},
 			failures: []failure{
@@ -415,7 +415,13 @@ func TestOriginatorValidate(t *testing.T) {
 		}}}
 	}
 	address := Address{AddressType: AddressTypeGeographic, AddressLine: []string{"24 Potential Street"}, Country: "US"}
-	identification := NationalIdentification{NationalIdentifierType: NationalIdentifierMisc, NationalIdentifier: "446005"}
+	identification := NationalIdentification{
+		NationalIdentifierType: NationalIdentifierMisc,
+		NationalIdentifier:     "446005",
+		RegistrationAuthority:  "RA000553",
+	}
+	home := address
+	home.AddressType = AddressTypeHome
 
 	// use replaces the originator with a changed person.
 	use := func(person func() Person, change func(*Person)) func(*Originator) {
@@ -450,6 +456,22 @@ func TestOriginatorValidate(t *testing.T) {
 		{
 			name:   "legal person with an address",
 			change: use(legal, func(p *Person) { p.LegalPerson.GeographicAddresses = []Address{address} }),
+		},
+		{
+			name:     "legal person with only a home address",
+			change:   use(legal, func(p *Person) { p.LegalPerson.GeographicAddresses = []Address{home} }),
+			failures: []failure{{"originatorPerson[0].legalPerson", RuleC4}},
+		},
+		{
+			name:   "legal person with a geographic address among others",
+			change: use(legal, func(p *Person) { p.LegalPerson.GeographicAddresses = []Address{home, address} }),
+		},
+		{
+			name: "legal person with a home address and a customer identification",
+			change: use(legal, func(p *Person) {
+				p.LegalPerson.GeographicAddresses = []Address{home}
+				p.LegalPerson.CustomerIdentification = "1002390"
+			}),
 		},
 		{
 			name:   "legal person with a national identification",
@@ -577,6 +599,18 @@ func TestIntermediaryVASPValidate(t *testing.T) {
 
 func TestTransferPathValidate(t *testing.T) {
 	first := IntermediaryVASP{IntermediaryVASP: minimalPerson()}
+	// use replaces the path with one intermediary for each sequence number.
+	use := func(sequences ...int64) func(*TransferPath) {
+		return func(p *TransferPath) {
+			p.TransferPath = nil
+			for _, sequence := range sequences {
+				p.TransferPath = append(p.TransferPath, IntermediaryVASP{IntermediaryVASP: minimalPerson(), Sequence: sequence})
+			}
+		}
+	}
+	gap := func(i int) failure {
+		return failure{indexPath("transferPath", i) + ".sequence", RuleC12}
+	}
 	valid := func() TransferPath {
 		return TransferPath{TransferPath: []IntermediaryVASP{first}}
 	}
@@ -595,7 +629,21 @@ func TestTransferPathValidate(t *testing.T) {
 		{
 			name:     "repeated intermediary",
 			change:   func(p *TransferPath) { p.TransferPath = append(p.TransferPath, first) },
-			failures: []failure{{"transferPath[1]", RuleUniqueItems}},
+			failures: []failure{{"transferPath[1]", RuleUniqueItems}, gap(1)},
+		},
+		{name: "in order", change: use(0, 1, 2)},
+		{name: "out of order", change: use(2, 0, 1)},
+		{name: "does not start at zero", change: use(1, 2), failures: []failure{gap(1)}},
+		{name: "gap", change: use(0, 2), failures: []failure{gap(1)}},
+		{name: "negative", change: use(-1, 0), failures: []failure{gap(0)}},
+		{
+			// The VASPs differ, so that only the sequence numbers are repeated.
+			name: "repeated sequence",
+			change: func(p *TransferPath) {
+				use(0, 0)(p)
+				p.TransferPath[1].IntermediaryVASP.AccountNumbers = []string{"10023909"}
+			},
+			failures: []failure{gap(1)},
 		},
 	}
 

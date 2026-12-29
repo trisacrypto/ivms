@@ -7,6 +7,8 @@ These files are test data for the IVMS 101.2023 package. They are copied from
 - `examples/` holds example IVMS 101 messages.
 - `LICENSE` is the MIT license of the upstream repository.
 
+One value differs from the upstream repository. The LEI of the originating VASP in `examples/business_example_001.json` has wrong check digits upstream, so it was replaced with one made by `lei.Random()` from [trisacrypto/lei](https://github.com/trisacrypto/lei).
+
 Don't edit these files by hand. To update them:
 
 1. In a checkout of `trisacrypto/ivms101`, pick the commit to bundle from and confirm the checkout is clean.
@@ -23,7 +25,7 @@ Don't edit these files by hand. To update them:
    ```
 
 4. Copy `/tmp/ivms101.bundle.json` to `testdata/ivms101.bundle.json`, copy `examples/*.json` and `LICENSE` from the export, and update the commit in this file.
-5. Run `go test ./...` in this repository.
+5. Run `go test ./...` in this repository. If `business_example_001.json` fails with `C11`, upstream still has the wrong LEI, so replace it again as described above.
 
 `examples/ivmsvalidator.json` fails schema validation. The upstream README documents that it is a subset of the standard from 21 Analytics, so do not treat it as a valid message.
 

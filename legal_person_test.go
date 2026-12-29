@@ -244,6 +244,22 @@ func TestLegalPersonNameValidate(t *testing.T) {
 			},
 		},
 		{
+			name: "legal name after another name",
+			change: func(n *LegalPersonName) {
+				trading := LegalPersonNameID{LegalPersonName: "ACME Trading", LegalPersonNameIdentifierType: LegalPersonNameTrading}
+				n.NameIdentifiers = []LegalPersonNameID{trading, id}
+			},
+		},
+		{
+			name: "no legal name",
+			change: func(n *LegalPersonName) {
+				n.NameIdentifiers[0].LegalPersonNameIdentifierType = LegalPersonNameTrading
+				// A legal name in local characters does not count.
+				n.LocalNameIdentifiers = []LocalLegalPersonNameID{local}
+			},
+			failures: []failure{{"nameIdentifier", RuleC5}},
+		},
+		{
 			name:     "no names",
 			change:   func(n *LegalPersonName) { n.NameIdentifiers = nil },
 			failures: []failure{{"nameIdentifier", RuleMinItems}},
@@ -333,4 +349,95 @@ func TestLocalLegalPersonNameIDValidate(t *testing.T) {
 	cases = append(cases, localTextCases("legalPersonName", 100, func(n *LocalLegalPersonNameID, s string) { n.LegalPersonName = s })...)
 
 	testValidate(t, "legalPerson#/$defs/LocalLegalPersonNameID", valid, cases)
+}
+
+// TestLegalPersonIdentification checks the C7 and C9 constraints.
+func TestLegalPersonIdentification(t *testing.T) {
+	const (
+		kindPath      = "nationalIdentification.nationalIdentifierType"
+		countryPath   = "nationalIdentification.countryOfIssue"
+		authorityPath = "nationalIdentification.registrationAuthority"
+	)
+
+	valid := fullLegalPerson
+	// use replaces the identification of the person.
+	use := func(kind NationalIdentifierTypeCode, authority string) func(*LegalPerson) {
+		return func(p *LegalPerson) {
+			p.NationalIdentification = &NationalIdentification{
+				NationalIdentifierType: kind,
+				NationalIdentifier:     "52990000000000000196",
+				RegistrationAuthority:  authority,
+			}
+		}
+	}
+
+	cases := []validationCase[LegalPerson]{
+		{name: "registration authority identifier", change: use(NationalIdentifierRegistrationAuthority, "RA000553")},
+		{name: "miscellaneous identifier", change: use(NationalIdentifierMisc, "RA000553")},
+		{name: "tax identifier", change: use(NationalIdentifierTax, "RA000553")},
+		{name: "LEI", change: use(NationalIdentifierLEI, "")},
+		{
+			name:     "type for natural persons",
+			change:   use(NationalIdentifierPassport, "RA000553"),
+			failures: []failure{{kindPath, RuleC7}},
+		},
+		{
+			name:     "no registration authority",
+			change:   use(NationalIdentifierTax, ""),
+			failures: []failure{{authorityPath, RuleC9}},
+		},
+		{
+			name:     "LEI with a registration authority",
+			change:   use(NationalIdentifierLEI, "RA000553"),
+			failures: []failure{{authorityPath, RuleC9}},
+		},
+		{
+			name:     "country of issue",
+			change:   func(p *LegalPerson) { p.NationalIdentification.CountryOfIssue = "US" },
+			failures: []failure{{countryPath, RuleC9}},
+		},
+		{
+			name:     "unknown type",
+			change:   use("NOPE", ""),
+			failures: []failure{{kindPath, RuleCode}},
+		},
+	}
+
+	testValidate(t, "legalPerson", valid, cases)
+}
+
+// TestLegalPersonLEI checks the C11 constraint.
+func TestLegalPersonLEI(t *testing.T) {
+	valid := fullLegalPerson
+	use := func(identifier string) func(*LegalPerson) {
+		return func(p *LegalPerson) {
+			p.NationalIdentification = &NationalIdentification{
+				NationalIdentifierType: NationalIdentifierLEI,
+				NationalIdentifier:     identifier,
+			}
+		}
+	}
+	invalid := []failure{{"nationalIdentification.nationalIdentifier", RuleC11}}
+
+	cases := []validationCase[LegalPerson]{
+		{name: "valid", change: use("52990000000000000196")},
+		{name: "valid with letters", change: use("52990A0B0C0000000113")},
+		{name: "wrong check digits", change: use("52990000000000000197"), failures: invalid},
+		{name: "too short", change: use("529900000000000001"), failures: invalid},
+		{name: "lowercase", change: use("52990a0b0c0000000113"), failures: invalid},
+		{name: "punctuation", change: use("5299-000000000000196"), failures: invalid},
+		{
+			name:     "no identifier",
+			change:   use(""),
+			failures: []failure{{"nationalIdentification.nationalIdentifier", RuleRequired}},
+		},
+		{
+			name: "not an LEI",
+			change: func(p *LegalPerson) {
+				p.NationalIdentification.NationalIdentifier = "52990000000000000197"
+			},
+		},
+	}
+
+	testValidate(t, "legalPerson", valid, cases)
 }

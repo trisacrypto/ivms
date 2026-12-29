@@ -65,3 +65,52 @@ func TestValidCountryCodeMatchesDataset(t *testing.T) {
 		require.True(t, ValidCountryCode(c.Alpha2), "dataset country %q should be a valid country code", c.Alpha2)
 	}
 }
+
+// TestCountryConstraint checks the C3 constraint on every country field.
+func TestCountryConstraint(t *testing.T) {
+	t.Run("address country", func(t *testing.T) {
+		valid := func() Address {
+			return Address{AddressType: AddressTypeHome, AddressLine: []string{"24 Potential Street"}, Country: "US"}
+		}
+		testCountryField(t, "address", valid, "country", false, func(a *Address, code string) { a.Country = code })
+	})
+
+	t.Run("country of issue", func(t *testing.T) {
+		valid := func() NationalIdentification {
+			return NationalIdentification{NationalIdentifierType: NationalIdentifierPassport, NationalIdentifier: "446005"}
+		}
+		testCountryField(t, "nationalIdentification", valid, "countryOfIssue", true,
+			func(n *NationalIdentification, code string) { n.CountryOfIssue = code })
+	})
+
+	t.Run("country of residence", func(t *testing.T) {
+		testCountryField(t, "naturalPerson", fullNaturalPerson, "countryOfResidence", true,
+			func(p *NaturalPerson, code string) { p.CountryOfResidence = code })
+	})
+
+	t.Run("country of registration", func(t *testing.T) {
+		testCountryField(t, "legalPerson", fullLegalPerson, "countryOfRegistration", true,
+			func(p *LegalPerson, code string) { p.CountryOfRegistration = code })
+	})
+}
+
+// testCountryField checks the codes that one country field accepts.
+func testCountryField[T Validator](t *testing.T, definition string, valid func() T, field string, allowsXX bool, set func(*T, string)) {
+	t.Helper()
+
+	use := func(code string) func(*T) {
+		return func(value *T) { set(value, code) }
+	}
+	unknown := []failure{{field, RuleC3}}
+
+	cases := []validationCase[T]{
+		{name: "assigned code", change: use("GB")},
+		{name: "unassigned code", change: use("ZZ"), failures: unknown},
+		{name: "XX", change: use("XX"), failures: unknown},
+	}
+	if allowsXX {
+		cases[len(cases)-1].failures = nil
+	}
+
+	testValidate(t, definition, valid, cases)
+}

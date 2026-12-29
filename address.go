@@ -72,7 +72,7 @@ type Address struct {
 const maxAddressLines = 7
 
 // Validate checks the address against the schema, returning [ValidationErrors]
-// if it is not valid. The country only has to have the format of a country code.
+// if it is not valid. The country must be an ISO 3166-1 code, not XX.
 func (a Address) Validate() error {
 	var v validation
 	v.required("addressType", a.AddressType != "")
@@ -104,7 +104,7 @@ func (a Address) Validate() error {
 	v.uniqueItems("addressLine", a.AddressLine)
 
 	v.required("country", a.Country != "")
-	v.countryCode("country", a.Country)
+	v.countryCode("country", a.Country, ValidCountryCode)
 
 	// The schema accepts exactly one of the two forms of address.
 	lines := len(a.AddressLine) > 0

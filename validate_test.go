@@ -3,6 +3,7 @@ package ivms
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,8 +28,24 @@ type validationCase[T Validator] struct {
 	failures []failure
 }
 
+// commentRules are the rules that the schema only describes in its comments, so
+// the schema accepts values that break them.
+var commentRules = []Rule{RuleC2, RuleC3, RuleC5, RuleC6, RuleC7, RuleC9, RuleC10, RuleC11, RuleC12}
+
+// brokeKeywords reports whether a validation error has a failure of a rule that
+// the schema states with its keywords, so that the schema must also reject the
+// value.
+func brokeKeywords(err error) bool {
+	errs, _ := errors.AsType[ValidationErrors](err)
+	return slices.ContainsFunc(errs, func(e *FieldError) bool {
+		// C4 is only in part stated by the keywords.
+		return !slices.Contains(commentRules, e.Rule) && e.Message != otherAddressMessage
+	})
+}
+
 // testValidate runs each case on a new valid value. If the schema definition is
-// given, it also checks that the schema agrees on whether the value is valid.
+// given, it also checks that the schema agrees on whether the value is valid,
+// apart from the [commentRules].
 func testValidate[T Validator](t *testing.T, definition string, valid func() T, cases []validationCase[T]) {
 	t.Helper()
 
@@ -47,7 +64,7 @@ func testValidate[T Validator](t *testing.T, definition string, valid func() T, 
 				require.Error(t, err, "a value that cannot be encoded should be invalid")
 			} else if definition != "" {
 				schemaErr := validateSchema(t, definition, value)
-				require.Equal(t, err == nil, schemaErr == nil, "the schema should agree: %v", schemaErr)
+				require.Equal(t, !brokeKeywords(err), schemaErr == nil, "the schema should agree: %v", schemaErr)
 			}
 		})
 	}
@@ -161,8 +178,17 @@ func TestRuleErrors(t *testing.T) {
 		{RuleRange, ErrOutOfRange},
 		{RuleOneOf, ErrInvalidPerson},
 		{RuleC1, ErrOriginatorInformation},
+		{RuleC2, ErrDateNotPast},
+		{RuleC3, ErrUnknownCountry},
 		{RuleC4, ErrOriginatorInformation},
+		{RuleC5, ErrNoLegalName},
+		{RuleC6, ErrNoLegalName},
+		{RuleC7, ErrLegalPersonIdentification},
 		{RuleC8, ErrInvalidAddress},
+		{RuleC9, ErrLegalPersonIdentification},
+		{RuleC10, ErrUnknownAuthority},
+		{RuleC11, ErrInvalidLEI},
+		{RuleC12, ErrInvalidSequence},
 	}
 
 	require.Len(t, ruleErrors, len(testCases), "every rule with an error should be tested")
