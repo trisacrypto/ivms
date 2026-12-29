@@ -17,7 +17,7 @@ The `go.trisa.dev/ivms` module implements the [IVMS 101.2023 specification](http
 
 ## Getting started
 
-The module requires Go 1.27 or later. To add it to a project, run:
+The module requires Go 1.27.5 or later. To add it to a project, run:
 
 ```
 go get go.trisa.dev/ivms@latest
