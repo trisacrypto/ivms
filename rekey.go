@@ -7,12 +7,16 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
+
+	"go.trisa.dev/ivms/pb"
 )
 
 // Loading of JSON written by the trisa/pkg/ivms101 package, which used other
-// names for some keys and left out a code that had its zero value. The data is
-// first rewritten to the form of the schema, and then decoded as usual.
+// names for some keys and left out a code that had its zero value, and by
+// protojson from its protocol buffers. The data is first rewritten to the form
+// of the schema, and then decoded as usual.
 
 // legacyValue is a type that [UnmarshalLegacyJSON] can load.
 type legacyValue interface {
@@ -20,17 +24,20 @@ type legacyValue interface {
 }
 
 // UnmarshalLegacyJSON decodes JSON into v, accepting the form that the
-// trisa/pkg/ivms101 package wrote as well as that of the IVMS 101.2023 schema,
-// which is all that [json.Unmarshal] accepts. Use it to read data stored before
-// moving to this package. It differs from [json.Unmarshal] in these ways:
+// trisa/pkg/ivms101 package wrote, and the protojson form of its protocol
+// buffers, as well as that of the IVMS 101.2023 schema, which is all that
+// [json.Unmarshal] accepts. Use it to read data stored before moving to this
+// package. It differs from [json.Unmarshal] in these ways:
 //
 //   - Keys may be in snake_case, plural, or another of the names that trisa
-//     accepted, and codes may be in any case.
+//     accepted. Codes may be in any case or be protocol buffer names, but not
+//     numbers.
 //   - Account numbers of an originator or beneficiary are moved to its first
 //     person, returning [ErrNoPerson] if it has none.
 //   - A list of transliteration methods may have only one, and a VASP with
 //     nothing in it is left nil.
-//   - A missing payload version is read as [PayloadVersion101].
+//   - A missing or unspecified payload version is read as [PayloadVersion101].
+//   - An empty list is read as unset, and a sequence may be a string.
 //   - A missing name or identifier type is read as MISC, a missing or MISC
 //     address type as GEOG, and a missing or MISC legal person name type as
 //     LEGL if no other name in its list is LEGL, and as TRAD otherwise.
@@ -165,6 +172,12 @@ func (s *legacyShape) rewriteObject(value map[string]any) (map[string]any, error
 	if err != nil {
 		return nil, err
 	}
+
+	// protojson can write a list that is not set as an empty one.
+	maps.DeleteFunc(object, func(_ string, field any) bool {
+		list, ok := field.([]any)
+		return ok && len(list) == 0
+	})
 
 	for name, fallback := range s.defaults {
 		if _, ok := object[name]; !ok {
@@ -475,7 +488,7 @@ var (
 			"sequence":         nil,
 		}),
 		objects: map[string]*legacyShape{"intermediaryVASP": legacyPerson},
-		finish:  removeEmpty("intermediaryVASP"),
+		finish:  finishIntermediaryVASP,
 	}
 
 	legacyTransferPath = &legacyShape{
@@ -488,7 +501,7 @@ var (
 			"transliterationMethod": {"transliteration_method", "transliterationMethods", "transliteration_methods", "methods"},
 			"payloadVersion":        {"payload_version"},
 		}),
-		scalars:  map[string]func(string) (string, error){"payloadVersion": keepScalar},
+		scalars:  map[string]func(string) (string, error){"payloadVersion": legacyPayloadVersion},
 		defaults: map[string]any{"payloadVersion": string(PayloadVersion101)},
 		finish:   singleTransliterationMethod,
 	}
@@ -523,6 +536,33 @@ func removeEmpty(name string) func(map[string]any) error {
 		}
 		return nil
 	}
+}
+
+// finishIntermediaryVASP removes an empty VASP, and reads a sequence that is a
+// string as a number, which is how protojson writes a uint64.
+func finishIntermediaryVASP(vasp map[string]any) error {
+	if text, ok := vasp["sequence"].(string); ok {
+		// Any other string is left for decoding to reject.
+		if _, err := strconv.ParseInt(text, 10, 64); err == nil {
+			vasp["sequence"] = json.Number(text)
+		}
+	}
+	return removeEmpty("intermediaryVASP")(vasp)
+}
+
+// legacyPayloadVersion gives the code of a protocol buffer payload version name,
+// and leaves any other text for decoding to check. The names are not the codes
+// with a prefix, so there is no Parse function for them.
+func legacyPayloadVersion(text string) (string, error) {
+	if strings.EqualFold(text, pb.PayloadVersionCode_PAYLOAD_VERSION_CODE_UNSPECIFIED.String()) {
+		return string(PayloadVersion101), nil
+	}
+	for code, enum := range payloadVersionEnums {
+		if strings.EqualFold(text, enum.String()) {
+			return string(code), nil
+		}
+	}
+	return text, nil
 }
 
 // resolveLegalNameTypes gives a type to the names of a legal person whose type

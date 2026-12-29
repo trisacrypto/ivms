@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.trisa.dev/ivms/pb"
+	"google.golang.org/protobuf/encoding/protojson"
 )
 
 // readFixture reads a file of the testdata directory.
@@ -104,6 +106,65 @@ func TestUnmarshalLegacyFixtures(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			data := readFixture(t, "trisa", name)
 			requireNothingLost(t, data, loadLegacy[Person](t, data))
+		})
+	}
+}
+
+func TestUnmarshalLegacyProtoJSON(t *testing.T) {
+	// The loader reads protojson as converting the message would.
+	fromProto := func(t *testing.T, msg *pb.IdentityPayload) IdentityPayload {
+		t.Helper()
+
+		var payload IdentityPayload
+		require.NoError(t, payload.FromProto(msg), "the message should convert")
+		return payload
+	}
+
+	fixture := readFixture(t, "trisa", "identity_payload.pb.json")
+	msg := &pb.IdentityPayload{}
+	require.NoError(t, protojson.Unmarshal(fixture, msg), "the fixture should be protojson")
+
+	t.Run("Fixture", func(t *testing.T) {
+		require.Equal(t, fromProto(t, msg), loadLegacy[IdentityPayload](t, fixture), "both should read the fixture alike")
+	})
+
+	// Add the parts that the fixture does not have.
+	msg.TransferPath = &pb.TransferPath{TransferPath: []*pb.IntermediaryVasp{
+		{IntermediaryVasp: msg.GetOriginatingVasp().GetOriginatingVasp(), Sequence: 0},
+		{IntermediaryVasp: msg.GetBeneficiaryVasp().GetBeneficiaryVasp(), Sequence: 1},
+	}}
+
+	versions := []pb.PayloadVersionCode{
+		pb.PayloadVersionCode_PAYLOAD_VERSION_CODE_UNSPECIFIED,
+		pb.PayloadVersionCode_PAYLOAD_VERSION_CODE_101,
+		pb.PayloadVersionCode_PAYLOAD_VERSION_CODE_101_2023,
+	}
+
+	options := map[string]protojson.MarshalOptions{
+		"default":     {},
+		"proto names": {UseProtoNames: true},
+		"unpopulated": {EmitUnpopulated: true},
+		"both":        {UseProtoNames: true, EmitUnpopulated: true},
+	}
+
+	for name, marshaler := range options {
+		for _, version := range versions {
+			t.Run(name+"/"+version.String(), func(t *testing.T) {
+				msg.PayloadMetadata = &pb.PayloadMetadata{
+					TransliterationMethod: []pb.TransliterationMethodCode{pb.TransliterationMethodCode_TRANSLITERATION_METHOD_CODE_HANI},
+					PayloadVersion:        version,
+				}
+				data, err := marshaler.Marshal(msg)
+				require.NoError(t, err, "the message should encode")
+				require.Equal(t, fromProto(t, msg), loadLegacy[IdentityPayload](t, data), "both should read the message alike")
+			})
+		}
+
+		t.Run(name+"/empty", func(t *testing.T) {
+			empty := &pb.IdentityPayload{}
+			data, err := marshaler.Marshal(empty)
+			require.NoError(t, err, "an empty message should encode")
+			require.Equal(t, fromProto(t, empty), loadLegacy[IdentityPayload](t, data), "both should read an empty message alike")
 		})
 	}
 }
@@ -262,6 +323,7 @@ func TestUnmarshalLegacyErrors(t *testing.T) {
 		{name: "conflicting keys", data: `{"originator": {"accountNumber": ["b"]}, "originators": {"accountNumber": ["a"]}}`, err: ErrConflictingValues},
 		{name: "two methods", data: `{"payloadMetadata": {"transliterationMethod": ["HANI", "ARAB"]}}`, err: ErrConflictingValues},
 		{name: "unknown method", data: `{"payloadMetadata": {"transliterationMethod": ["nope"]}}`, err: ErrUnknownCode},
+		{name: "unknown payload version", data: `{"payloadMetadata": {"payloadVersion": "PAYLOAD_VERSION_CODE_9"}}`, err: ErrUnknownCode},
 		{name: "unknown code", data: `{"originator": {"originatorPersons": [{"naturalPerson": {"geographicAddress": [{"addressType": "nope"}]}}]}}`, err: ErrUnknownCode},
 		{name: "account numbers without a person", data: `{"originator": {"accountNumber": ["a"]}}`, err: ErrNoPerson},
 		{name: "two kinds of person", data: `{"originatingVASP": {"originatingVASP": {"naturalPerson": {}, "legalPerson": {}}}}`, err: ErrInvalidPerson},
@@ -282,6 +344,10 @@ func TestUnmarshalLegacyErrors(t *testing.T) {
 		var address Address
 		require.Error(t, UnmarshalLegacyJSON([]byte(data), &address), "%q is not an address", data)
 	}
+
+	var payload IdentityPayload
+	sequence := []byte(`{"transferPath": {"transferPath": [{"sequence": "first"}]}}`)
+	require.Error(t, UnmarshalLegacyJSON(sequence, &payload), "a sequence must be a number")
 
 	address := Address{Country: "US"}
 	require.NoError(t, UnmarshalLegacyJSON([]byte("null"), &address), "null is not an error")
