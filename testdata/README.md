@@ -7,7 +7,7 @@ These files are test data for the IVMS 101.2023 package. They are copied from
 - `examples/` holds example IVMS 101 messages.
 - `LICENSE` is the MIT license of the upstream repository.
 
-One value differs from the upstream repository. The LEI of the originating VASP in `examples/business_example_001.json` has wrong check digits upstream, so it was replaced with one made by `lei.Random()` from [trisacrypto/lei](https://github.com/trisacrypto/lei).
+One value differs from the upstream repository. The LEI of the originating VASP in `examples/business_example_001.json` has wrong check digits upstream, so it was replaced with one made by `lei.Random()` from [go.trisa.dev/lei](https://github.com/trisacrypto/lei).
 
 Don't edit these files by hand. To update them:
 

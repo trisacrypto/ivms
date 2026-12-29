@@ -6,8 +6,8 @@ require (
 	github.com/google/jsonschema-go v0.4.4
 	github.com/stretchr/testify v1.12.1
 	github.com/tinylib/msgp v1.6.5
-	github.com/trisacrypto/lei v1.0.0
 	go.rtnl.ai/x v1.28.0
+	go.trisa.dev/lei v1.1.0
 	google.golang.org/protobuf v1.36.12
 	modernc.org/sqlite v1.64.0
 )

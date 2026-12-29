@@ -423,6 +423,7 @@ func TestLegalPersonLEI(t *testing.T) {
 		{name: "valid", change: use("52990000000000000196")},
 		{name: "valid with letters", change: use("52990A0B0C0000000113")},
 		{name: "wrong check digits", change: use("52990000000000000197"), failures: invalid},
+		{name: "letter in check digits", change: use("529900000000000001H5"), failures: invalid},
 		{name: "too short", change: use("529900000000000001"), failures: invalid},
 		{name: "lowercase", change: use("52990a0b0c0000000113"), failures: invalid},
 		{name: "punctuation", change: use("5299-000000000000196"), failures: invalid},
