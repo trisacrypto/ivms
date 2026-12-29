@@ -69,6 +69,7 @@
     "Hanzi",
     "hebr",
     "IDCD",
+    "intervasp",
     "Islip",
     "ivms",
     "ivmsvalidator",
@@ -96,8 +97,10 @@
   "ignoreWords": [
     "gofmt",
     "govulncheck",
+    "GQKGL",
     "honnef",
     "jsonschema",
+    "pdftotext",
     "protoc",
     "protojson",
     "protoreflect",
