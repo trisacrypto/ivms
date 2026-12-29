@@ -13,6 +13,7 @@ An agentic conformance audit against the PDF version of the specification was co
 - [Converting to protocol buffers](#converting-to-protocol-buffers)
 - [Names and codes](#names-and-codes)
 - [Storing in a database](#storing-in-a-database)
+- [Differences from IVMS 101 (2020)](#differences-from-ivms-101-2020)
 - [Migrating from TRISA](#migrating-from-trisa)
 - [Benchmarks](#benchmarks)
 - [JSON schema bundle](#json-schema-bundle)
@@ -34,7 +35,7 @@ Then import it in your code:
 import "go.trisa.dev/ivms"
 ```
 
-The package name is `ivms`.
+The package name is `ivms`. Its API documentation and examples are on [pkg.go.dev](https://pkg.go.dev/go.trisa.dev/ivms).
 
 ## Go types and JSON
 
@@ -214,6 +215,20 @@ err := db.QueryRowContext(ctx, "SELECT payload FROM records").Scan(&stored)
 ```
 
 They are stored as JSON bytes. A nil pointer is stored as `NULL`, and scanning `NULL` clears the value. Storing does not validate, and scanning uses the same lenient loading as [`UnmarshalLegacyJSON`](MIGRATION.md#loading-stored-data), which replaces some values, such as a `MISC` address type.
+
+## Differences from IVMS 101 (2020)
+
+This module implements IVMS 101.2023, which updates the model that was published in May 2020. These are the differences in the data model from the 2020-based protocol buffers in TRISA's `pkg/ivms101`:
+
+| Element | IVMS 101 (2020) | IVMS 101.2023 |
+|---|---|---|
+| `payloadMetadata.payloadVersion` | Not present | Required: `101` or `101.2023` |
+| `accountNumber` | On the originator and the beneficiary | On each person |
+| A legal person's customer identifier | `customerNumber` | `customerIdentification`, the same name a natural person uses |
+
+A payload written for the 2020 model therefore has no version, and `Validate` rejects it until you set one. [`FromProto`](#converting-to-protocol-buffers) and [loading stored data](MIGRATION.md#loading-stored-data) read a missing version as `101` and move the other two values to their new places.
+
+The table is not a list of every change to the text of the standard. [CONFORMANCE.md](CONFORMANCE.md) records where this module differs from IVMS 101.2023.
 
 ## Migrating from TRISA
 
