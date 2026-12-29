@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/descriptorpb"
 )
 
 // converter is the pointer to a native type, with its conversion methods.
@@ -42,29 +43,30 @@ func testConversion[N any, M proto.Message, P converter[N, M]](t *testing.T, nat
 	})
 }
 
-// requireAllFieldsSet checks that a message and the messages inside it have a
-// value in every field, so that no field is left out of a conversion test.
+// requireAllFieldsSet checks that every field of a message has a value, so that
+// no field is left out of a conversion test. Nested messages are checked by the
+// tests of their own types. It passes over enums, where zero may be a code, the
+// unused side of a oneof, and deprecated fields, which are not written.
 func requireAllFieldsSet(t *testing.T, msg protoreflect.Message) {
 	t.Helper()
 
 	fields := msg.Descriptor().Fields()
 	for i := range fields.Len() {
 		field := fields.Get(i)
-		// Enum fields whose value is zero count as unset, though it is a code.
-		if field.Kind() == protoreflect.EnumKind {
+		options, _ := field.Options().(*descriptorpb.FieldOptions)
+		unused := field.ContainingOneof() != nil && !msg.Has(field)
+		if field.Kind() == protoreflect.EnumKind || unused || options.GetDeprecated() {
 			continue
 		}
 		require.True(t, msg.Has(field), "%s should be set", field.FullName())
-
-		switch {
-		case field.Kind() != protoreflect.MessageKind:
-		case field.IsList():
-			list := msg.Get(field).List()
-			for j := range list.Len() {
-				requireAllFieldsSet(t, list.Get(j).Message())
-			}
-		default:
-			requireAllFieldsSet(t, msg.Get(field).Message())
-		}
 	}
+}
+
+// must returns a converted message, for building the expected message of a type
+// from parts that have tests of their own.
+func must[M any](msg M, err error) M {
+	if err != nil {
+		panic(err)
+	}
+	return msg
 }

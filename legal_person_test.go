@@ -107,3 +107,71 @@ func TestLegalPersonNameProto(t *testing.T) {
 		require.Equal(t, native, got, "the name should be unchanged on an error")
 	})
 }
+
+func TestLegalPersonProto(t *testing.T) {
+	native := fullLegalPerson()
+	msg := &pb.LegalPerson{
+		Name:                   must(native.Name.Proto()),
+		GeographicAddresses:    []*pb.Address{must(native.GeographicAddresses[0].Proto())},
+		NationalIdentification: must(native.NationalIdentification.Proto()),
+		CustomerIdentification: native.CustomerIdentification,
+		CountryOfRegistration:  native.CountryOfRegistration,
+	}
+
+	testConversion(t, native, msg)
+
+	t.Run("empty", func(t *testing.T) {
+		got, err := LegalPerson{}.Proto()
+		require.NoError(t, err, "an empty person should convert")
+		require.Equal(t, &pb.LegalPerson{}, got, "no field should be set")
+
+		var back LegalPerson
+		require.NoError(t, back.FromProto(got), "an empty message should convert")
+		require.Equal(t, LegalPerson{}, back, "optional fields should stay unset")
+	})
+
+	t.Run("errors", func(t *testing.T) {
+		bad := fullLegalPerson()
+		bad.NationalIdentification.NationalIdentifierType = "NOPE"
+		_, err := bad.Proto()
+		require.ErrorContains(t, err, "nationalIdentification: nationalIdentifierType:", "the error should locate the field")
+
+		got := native
+		err = got.FromProto(&pb.LegalPerson{GeographicAddresses: []*pb.Address{{}}})
+		require.ErrorIs(t, err, ErrUnknownCode, "a bad address should be rejected")
+		require.ErrorContains(t, err, "geographicAddress[0]: addressType:", "the error should locate the field")
+		require.Equal(t, native, got, "the person should be unchanged on an error")
+	})
+
+	t.Run("customer number", func(t *testing.T) {
+		testCases := []struct {
+			name string
+			msg  *pb.LegalPerson
+		}{
+			{
+				name: "number only",
+				//lint:ignore SA1019 the deprecated field is still read
+				msg: &pb.LegalPerson{CustomerNumber: "1002390"},
+			},
+			{
+				name: "both the same",
+				//lint:ignore SA1019 the deprecated field is still read
+				msg: &pb.LegalPerson{CustomerNumber: "1002390", CustomerIdentification: "1002390"},
+			},
+		}
+
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				var got LegalPerson
+				require.NoError(t, got.FromProto(tc.msg), "the message should convert")
+				require.Equal(t, "1002390", got.CustomerIdentification, "the number should be the identification")
+			})
+		}
+
+		got := native
+		//lint:ignore SA1019 the deprecated field is still read
+		err := got.FromProto(&pb.LegalPerson{CustomerNumber: "1", CustomerIdentification: "2"})
+		require.ErrorIs(t, err, ErrConflictingValues, "two different identifications should be rejected")
+		require.Equal(t, native, got, "the person should be unchanged on an error")
+	})
+}

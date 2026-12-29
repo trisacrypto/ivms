@@ -27,6 +27,80 @@ type NaturalPerson struct {
 	CountryOfResidence string `json:"countryOfResidence,omitempty" msgpack:"countryOfResidence,omitempty"`
 }
 
+// Proto converts the person to its protocol buffer message.
+func (p NaturalPerson) Proto() (*pb.NaturalPerson, error) {
+	// A name with nothing in it is left unset.
+	var name *pb.NaturalPersonName
+	if !p.Name.isEmpty() {
+		var err error
+		if name, err = p.Name.Proto(); err != nil {
+			return nil, fmt.Errorf("name: %w", err)
+		}
+	}
+
+	addresses, err := sliceToProto("geographicAddress", p.GeographicAddresses, Address.Proto)
+	if err != nil {
+		return nil, err
+	}
+
+	identification, err := optionalToProto("nationalIdentification", p.NationalIdentification, NationalIdentification.Proto)
+	if err != nil {
+		return nil, err
+	}
+
+	birth, err := optionalToProto("dateAndPlaceOfBirth", p.DateAndPlaceOfBirth, DateAndPlaceOfBirth.Proto)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.NaturalPerson{
+		Name:                   name,
+		GeographicAddresses:    addresses,
+		NationalIdentification: identification,
+		CustomerIdentification: p.CustomerIdentification,
+		DateAndPlaceOfBirth:    birth,
+		CountryOfResidence:     p.CountryOfResidence,
+	}, nil
+}
+
+// FromProto replaces the person with the contents of a protocol buffer message.
+func (p *NaturalPerson) FromProto(msg *pb.NaturalPerson) error {
+	if msg == nil {
+		*p = NaturalPerson{}
+		return nil
+	}
+
+	var name NaturalPersonName
+	if err := name.FromProto(msg.GetName()); err != nil {
+		return fmt.Errorf("name: %w", err)
+	}
+
+	addresses, err := sliceFromProto("geographicAddress", msg.GetGeographicAddresses(), (*Address).FromProto)
+	if err != nil {
+		return err
+	}
+
+	identification, err := optionalFromProto("nationalIdentification", msg.GetNationalIdentification(), (*NationalIdentification).FromProto)
+	if err != nil {
+		return err
+	}
+
+	birth, err := optionalFromProto("dateAndPlaceOfBirth", msg.GetDateAndPlaceOfBirth(), (*DateAndPlaceOfBirth).FromProto)
+	if err != nil {
+		return err
+	}
+
+	*p = NaturalPerson{
+		Name:                   name,
+		GeographicAddresses:    addresses,
+		NationalIdentification: identification,
+		CustomerIdentification: msg.GetCustomerIdentification(),
+		DateAndPlaceOfBirth:    birth,
+		CountryOfResidence:     msg.GetCountryOfResidence(),
+	}
+	return nil
+}
+
 // NaturalPersonName is every name by which a natural person is identified.
 type NaturalPersonName struct {
 	// Full names, separated into primary and secondary identifiers.
@@ -190,4 +264,9 @@ func (n *LocalNaturalPersonNameID) FromProto(msg *pb.LocalNaturalPersonNameId) e
 		SecondaryIdentifier: msg.GetSecondaryIdentifier(),
 	}
 	return nil
+}
+
+// isEmpty reports whether there is no name of any kind.
+func (n NaturalPersonName) isEmpty() bool {
+	return len(n.NameIdentifiers) == 0 && len(n.LocalNameIdentifiers) == 0 && len(n.PhoneticNameIdentifiers) == 0
 }

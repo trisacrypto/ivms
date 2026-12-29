@@ -27,6 +27,78 @@ type LegalPerson struct {
 	CountryOfRegistration string `json:"countryOfRegistration,omitempty" msgpack:"countryOfRegistration,omitempty"`
 }
 
+// Proto converts the legal person to its protocol buffer message.
+func (p LegalPerson) Proto() (*pb.LegalPerson, error) {
+	// A name with nothing in it is left unset.
+	var name *pb.LegalPersonName
+	if !p.Name.isEmpty() {
+		var err error
+		if name, err = p.Name.Proto(); err != nil {
+			return nil, fmt.Errorf("name: %w", err)
+		}
+	}
+
+	addresses, err := sliceToProto("geographicAddress", p.GeographicAddresses, Address.Proto)
+	if err != nil {
+		return nil, err
+	}
+
+	identification, err := optionalToProto("nationalIdentification", p.NationalIdentification, NationalIdentification.Proto)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.LegalPerson{
+		Name:                   name,
+		GeographicAddresses:    addresses,
+		NationalIdentification: identification,
+		CustomerIdentification: p.CustomerIdentification,
+		CountryOfRegistration:  p.CountryOfRegistration,
+	}, nil
+}
+
+// FromProto replaces the legal person with the contents of a protocol buffer message.
+func (p *LegalPerson) FromProto(msg *pb.LegalPerson) error {
+	if msg == nil {
+		*p = LegalPerson{}
+		return nil
+	}
+
+	var name LegalPersonName
+	if err := name.FromProto(msg.GetName()); err != nil {
+		return fmt.Errorf("name: %w", err)
+	}
+
+	addresses, err := sliceFromProto("geographicAddress", msg.GetGeographicAddresses(), (*Address).FromProto)
+	if err != nil {
+		return err
+	}
+
+	identification, err := optionalFromProto("nationalIdentification", msg.GetNationalIdentification(), (*NationalIdentification).FromProto)
+	if err != nil {
+		return err
+	}
+
+	// Older messages have the identification in the deprecated customer_number.
+	customer := msg.GetCustomerIdentification()
+	//lint:ignore SA1019 read so that older messages keep their identification
+	if number := msg.GetCustomerNumber(); number != "" {
+		if customer != "" && customer != number {
+			return fmt.Errorf("customerIdentification: %w: customer_identification and customer_number differ", ErrConflictingValues)
+		}
+		customer = number
+	}
+
+	*p = LegalPerson{
+		Name:                   name,
+		GeographicAddresses:    addresses,
+		NationalIdentification: identification,
+		CustomerIdentification: customer,
+		CountryOfRegistration:  msg.GetCountryOfRegistration(),
+	}
+	return nil
+}
+
 // LegalPersonName is every name by which a legal person is known.
 type LegalPersonName struct {
 	// Names and their types, in Latin characters.
@@ -175,4 +247,9 @@ func (n *LocalLegalPersonNameID) FromProto(msg *pb.LocalLegalPersonNameId) error
 		LegalPersonName:               msg.GetLegalPersonName(),
 	}
 	return nil
+}
+
+// isEmpty reports whether there is no name of any kind.
+func (n LegalPersonName) isEmpty() bool {
+	return len(n.NameIdentifiers) == 0 && len(n.LocalNameIdentifiers) == 0 && len(n.PhoneticNameIdentifiers) == 0
 }

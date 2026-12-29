@@ -47,6 +47,34 @@ func sliceFromProto[T, M any](field string, msgs []M, convert func(*T, M) error)
 	return items, nil
 }
 
+// optionalToProto converts an optional value, returning a nil message if it is
+// not set.
+func optionalToProto[T, M any](field string, value *T, convert func(T) (*M, error)) (*M, error) {
+	if value == nil {
+		return nil, nil
+	}
+
+	msg, err := convert(*value)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", field, err)
+	}
+	return msg, nil
+}
+
+// optionalFromProto converts an optional message, returning nil if it is not
+// set.
+func optionalFromProto[T, M any](field string, msg *M, convert func(*T, *M) error) (*T, error) {
+	if msg == nil {
+		return nil, nil
+	}
+
+	value := new(T)
+	if err := convert(value, msg); err != nil {
+		return nil, fmt.Errorf("%s: %w", field, err)
+	}
+	return value, nil
+}
+
 // codeToProto looks a code up in its table, returning [ErrUnknownCode] if it is
 // not there. An empty code is not there, so callers with an optional field must
 // skip it.

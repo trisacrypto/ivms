@@ -125,3 +125,40 @@ func TestNaturalPersonNameProto(t *testing.T) {
 		require.Equal(t, native, got, "the name should be unchanged on an error")
 	})
 }
+
+func TestNaturalPersonProto(t *testing.T) {
+	native := fullNaturalPerson()
+	msg := &pb.NaturalPerson{
+		Name:                   must(native.Name.Proto()),
+		GeographicAddresses:    []*pb.Address{must(native.GeographicAddresses[0].Proto())},
+		NationalIdentification: must(native.NationalIdentification.Proto()),
+		CustomerIdentification: native.CustomerIdentification,
+		DateAndPlaceOfBirth:    must(native.DateAndPlaceOfBirth.Proto()),
+		CountryOfResidence:     native.CountryOfResidence,
+	}
+
+	testConversion(t, native, msg)
+
+	t.Run("empty", func(t *testing.T) {
+		got, err := NaturalPerson{}.Proto()
+		require.NoError(t, err, "an empty person should convert")
+		require.Equal(t, &pb.NaturalPerson{}, got, "no field should be set")
+
+		var back NaturalPerson
+		require.NoError(t, back.FromProto(got), "an empty message should convert")
+		require.Equal(t, NaturalPerson{}, back, "optional fields should stay unset")
+	})
+
+	t.Run("errors", func(t *testing.T) {
+		bad := fullNaturalPerson()
+		bad.NationalIdentification.NationalIdentifierType = "NOPE"
+		_, err := bad.Proto()
+		require.ErrorContains(t, err, "nationalIdentification: nationalIdentifierType:", "the error should locate the field")
+
+		got := native
+		err = got.FromProto(&pb.NaturalPerson{GeographicAddresses: []*pb.Address{{}}})
+		require.ErrorIs(t, err, ErrUnknownCode, "a bad address should be rejected")
+		require.ErrorContains(t, err, "geographicAddress[0]: addressType:", "the error should locate the field")
+		require.Equal(t, native, got, "the person should be unchanged on an error")
+	})
+}
