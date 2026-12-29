@@ -239,6 +239,22 @@ func TestNaturalPersonNameValidate(t *testing.T) {
 			},
 		},
 		{
+			name: "legal name after another name",
+			change: func(n *NaturalPersonName) {
+				alias := NaturalPersonNameID{PrimaryIdentifier: "Smithy", NameIdentifierType: NaturalPersonNameAlias}
+				n.NameIdentifiers = []NaturalPersonNameID{alias, id}
+			},
+		},
+		{
+			name: "no legal name",
+			change: func(n *NaturalPersonName) {
+				n.NameIdentifiers[0].NameIdentifierType = NaturalPersonNameAlias
+				// A legal name in local characters does not count.
+				n.LocalNameIdentifiers = []LocalNaturalPersonNameID{local}
+			},
+			failures: []failure{{"nameIdentifier", RuleC6}},
+		},
+		{
 			name:     "no names",
 			change:   func(n *NaturalPersonName) { n.NameIdentifiers = nil },
 			failures: []failure{{"nameIdentifier", RuleMinItems}},

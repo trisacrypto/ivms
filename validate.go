@@ -88,6 +88,14 @@ const (
 	// needs an address or an identification.
 	RuleC4 Rule = "C4"
 
+	// RuleC5 is LegalNamePresentLegalPerson: a legal person needs a name of type
+	// LEGL.
+	RuleC5 Rule = "C5"
+
+	// RuleC6 is LegalNamePresentNaturalPerson: a natural person needs a name of
+	// type LEGL.
+	RuleC6 Rule = "C6"
+
 	// RuleC8 is ValidAddress: an address needs address lines, or a street name
 	// with a building name or number.
 	RuleC8 Rule = "C8"
@@ -107,6 +115,8 @@ var ruleErrors = map[Rule]error{
 	RuleOneOf:       ErrInvalidPerson,
 	RuleC1:          ErrOriginatorInformation,
 	RuleC4:          ErrOriginatorInformation,
+	RuleC5:          ErrNoLegalName,
+	RuleC6:          ErrNoLegalName,
 	RuleC8:          ErrInvalidAddress,
 }
 
@@ -211,6 +221,14 @@ func (v *validation) countryCode(path, value string) {
 func (v *validation) code[T ~string](path string, value T, codes []T) {
 	if value != "" && !slices.Contains(codes, value) {
 		v.fail(path, RuleCode, "%q is not a %T", value, value)
+	}
+}
+
+// legalName checks that a list of names has a legal name, which are the C5 and
+// C6 constraints. An empty list is reported by its own check.
+func (v *validation) legalName[T any](path string, rule Rule, names []T, isLegal func(T) bool) {
+	if len(names) > 0 && !slices.ContainsFunc(names, isLegal) {
+		v.fail(path, rule, "needs a name of type LEGL")
 	}
 }
 

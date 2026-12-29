@@ -52,6 +52,10 @@ var (
 	// information that IVMS 101 requires to identify them.
 	ErrOriginatorInformation = errors.New("not enough information to identify the originator")
 
+	// ErrNoLegalName is reported for a person without a legal name among their
+	// name identifiers.
+	ErrNoLegalName = errors.New("an IVMS 101 person needs a legal name")
+
 	// ErrInvalidAddress is reported for an address that does not have exactly one
 	// of the forms that IVMS 101 accepts.
 	ErrInvalidAddress = errors.New("invalid IVMS 101 address")

@@ -86,6 +86,9 @@ func (n LegalPersonName) Validate() error {
 		v.fail("nameIdentifier", RuleMinItems, "needs at least one name")
 	}
 	v.items("nameIdentifier", n.NameIdentifiers)
+	v.legalName("nameIdentifier", RuleC5, n.NameIdentifiers, func(id LegalPersonNameID) bool {
+		return id.LegalPersonNameIdentifierType == LegalPersonNameLegal
+	})
 	v.items("localNameIdentifier", n.LocalNameIdentifiers)
 	v.items("phoneticNameIdentifier", n.PhoneticNameIdentifiers)
 	return v.err()

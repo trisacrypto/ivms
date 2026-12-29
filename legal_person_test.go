@@ -244,6 +244,22 @@ func TestLegalPersonNameValidate(t *testing.T) {
 			},
 		},
 		{
+			name: "legal name after another name",
+			change: func(n *LegalPersonName) {
+				trading := LegalPersonNameID{LegalPersonName: "ACME Trading", LegalPersonNameIdentifierType: LegalPersonNameTrading}
+				n.NameIdentifiers = []LegalPersonNameID{trading, id}
+			},
+		},
+		{
+			name: "no legal name",
+			change: func(n *LegalPersonName) {
+				n.NameIdentifiers[0].LegalPersonNameIdentifierType = LegalPersonNameTrading
+				// A legal name in local characters does not count.
+				n.LocalNameIdentifiers = []LocalLegalPersonNameID{local}
+			},
+			failures: []failure{{"nameIdentifier", RuleC5}},
+		},
+		{
 			name:     "no names",
 			change:   func(n *LegalPersonName) { n.NameIdentifiers = nil },
 			failures: []failure{{"nameIdentifier", RuleMinItems}},

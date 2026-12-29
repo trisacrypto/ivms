@@ -3,6 +3,7 @@ package ivms
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,8 +28,23 @@ type validationCase[T Validator] struct {
 	failures []failure
 }
 
+// commentRules are the rules that the schema only describes in its comments, so
+// the schema accepts values that break them.
+var commentRules = []Rule{RuleC5, RuleC6}
+
+// brokeKeywords reports whether a validation error has a failure of a rule that
+// the schema states with its keywords, so that the schema must also reject the
+// value.
+func brokeKeywords(err error) bool {
+	errs, _ := errors.AsType[ValidationErrors](err)
+	return slices.ContainsFunc(errs, func(e *FieldError) bool {
+		return !slices.Contains(commentRules, e.Rule)
+	})
+}
+
 // testValidate runs each case on a new valid value. If the schema definition is
-// given, it also checks that the schema agrees on whether the value is valid.
+// given, it also checks that the schema agrees on whether the value is valid,
+// apart from the [commentRules].
 func testValidate[T Validator](t *testing.T, definition string, valid func() T, cases []validationCase[T]) {
 	t.Helper()
 
@@ -47,7 +63,7 @@ func testValidate[T Validator](t *testing.T, definition string, valid func() T, 
 				require.Error(t, err, "a value that cannot be encoded should be invalid")
 			} else if definition != "" {
 				schemaErr := validateSchema(t, definition, value)
-				require.Equal(t, err == nil, schemaErr == nil, "the schema should agree: %v", schemaErr)
+				require.Equal(t, !brokeKeywords(err), schemaErr == nil, "the schema should agree: %v", schemaErr)
 			}
 		})
 	}
@@ -162,6 +178,8 @@ func TestRuleErrors(t *testing.T) {
 		{RuleOneOf, ErrInvalidPerson},
 		{RuleC1, ErrOriginatorInformation},
 		{RuleC4, ErrOriginatorInformation},
+		{RuleC5, ErrNoLegalName},
+		{RuleC6, ErrNoLegalName},
 		{RuleC8, ErrInvalidAddress},
 	}
 
