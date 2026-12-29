@@ -75,6 +75,7 @@
     "Msgsize",
     "omitempty",
     "othr",
+    "Println",
     "rtnl",
     "SHRT",
     "slugified",
